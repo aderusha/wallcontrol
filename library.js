@@ -48,7 +48,7 @@ const holderConnectors=new Map([
   ["1x2 Proto J9323 Ratcheting Screwdriver.stl",0],
 ]);
 const saved = new Set();
-const oddSpacer='Centerpieces/Locking_spacer/3x14 Locking Spacer.stl';
+const generatedSpacer='Centerpieces/Locking_spacer/3x14 Locking Spacer.stl';
 const seriesName = file => file.split('/').slice(1,-1).join('/').replaceAll('_',' ')
   .replace('Locking spacer for horizontal Wall Control','Horizontal locking spacers')
   .replace(/^Locking spacer$/,'Vertical locking spacers');
@@ -103,7 +103,7 @@ function description(item) {
     return `The frame holds ${grid[1]}×${grid[2]} Gridfinity cells. Mount it across bracket arms with ${height} socket rows and space the hooks ${span} intervals apart. Face the stepped recesses up.`;
   }
   if (series==='Honeycomb Storage Wall') return `Use ${height}×0 flats with the hooks ${span} slot intervals apart. Fit Honeycomb Storage Wall accessories to the front. The size describes the Wall Control mounting grid.`;
-  if(file===oddSpacer) return 'The original has shorter tabs and non-manifold edges. Use the builder for the regular 3.9 mm tabs.';
+  if(file===generatedSpacer) return 'This vertical spacer spans 14 slot intervals. Allow 361 × 76 mm on the print bed, including the 3.9 mm tabs. Seat the sidepieces and thread an 8 mm lock pin into any of the 42 holes that line up with the panel.';
   if (name==='3x1 Halder Secural.stl') return 'The saddle spans three slot intervals and has two tabs per end despite the 3×1 filename. Use a 2×3 back spacer with two-unit arms.';
   if (name==='1x3 Chinese Digital Calipers 150mm.stl') return 'The cradle has one connector socket per end. Use two rectangular pins in total. Select the panel pattern in the guide to get the matching brackets.';
   if (name.startsWith('1x3 Knipex 3x Pliers Wrench')) return 'This block has two sockets per end. Pair it with two-row flat sidepieces and four loose pins.';
@@ -221,7 +221,7 @@ function inspectPart(item,entries) {
         <p class="source-name">STL file · ${esc(name)}</p>
         ${kitRepairs[file]?`<p>${repairNote(file)}</p><a class="btn primary" href="${kitFile(file)}" download>${icon('down')} Download print copy</a>`:''}
         <a href="${originalFile(file)}" data-original download class="btn${kitRepairs[file]?'':' primary'}">${icon('down')} Download ${kitRepairs[file]?'pre-repair ':''}STL</a>
-        ${file===oddSpacer?link('#builder/3x14','Generate the standard 3×14'):''}
+        ${file===generatedSpacer?link('#builder/3x14','Customize this spacer'):''}
         ${/^Sidepieces\/(Flats|L_brackets|Angle_brackets|Square_brackets)\//.test(file)?link('#builder/side','Design a sidepiece'):''}
         ${item.series==='U hooks'?link('#builder/hook','Size a single U-hook'):''}
         ${/Screwdriver (Holder|rack)/i.test(name)?link('#builder/drivers','Lay out a screwdriver rack'):''}
@@ -388,7 +388,6 @@ function library(seriesId) {
         <div class="part-label">
           <span>${esc(series||family)}</span>
           <button data-item="${index}" title="${esc(name)}">${!grid && height?size+' ':''}${esc(title)}</button>
-          ${file===oddSpacer?'<p class="warning">Non-manifold original. <a href="#builder/3x14">Build standard 3×14</a></p>':''}
         </div>
         <div class="part-links">
           ${guide?`<a class="inline" href="#build/${guide.id}">Build guide ${icon('right',15)}</a>`:`<button class="inline" data-item="${index}">Inspect in 3D</button>`}

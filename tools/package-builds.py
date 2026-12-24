@@ -23,7 +23,7 @@ repo = (
     if len(sys.argv) > 1
     else web.parent / "GitHub" / "DDD-Printable-Wall-Control-System"
 )
-revision = os.getenv("DDD_REVISION", "7436be35269e0b57fe76f308c4a4b06d763a3e77")
+revision = os.getenv("DDD_REVISION", "351ddd81c775c3c5b52d8f04e9e859d7914daa77")
 url = (
     "https://api.github.com/repos/aderusha/DDD-Printable-Wall-Control-System/git/trees/"
 )

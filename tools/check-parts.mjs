@@ -100,7 +100,40 @@ for(const hand of ['left','center','right']){
   }
 }
 for(const value of [1.4,2.6,2.21,NaN])assert.throws(()=>make({...side,tabThickness:value}));
-assert.deepEqual(check(rack).extent,[107,50.6,6.15]);
+// Verify every opening in the binary STL at the bed, the start of the
+// top chamfer, and the top surface. The shaft diameter stays unchanged.
+function checkRack(c,amount){
+  const d=check(c), data=new DataView(DDD.stl(d.vertices));
+  assert.equal(d.chamfer,amount);
+  const vertices=new Map();
+  for(let t=84;t<data.byteLength;t+=50)for(let p=t+12;p<t+48;p+=12){
+    const v=[0,4,8].map(offset=>data.getFloat32(p+offset,true));
+    vertices.set(v.join(','),v);
+  }
+  for(const h of d.holes){
+    const r=h.d/2, levels=amount?[0,6.15-amount,6.15]:[0,6.15];
+    const counts=levels.map(()=>0);
+    for(const [x,y,z] of vertices.values()){
+      const radius=Math.hypot(x-h.x,y-h.y);
+      if(radius>r+amount+.001)continue;
+      const level=levels.findIndex(t=>Math.abs(z-t)<.0002);
+      assert.ok(level>=0,d.name);
+      assert.ok(Math.abs(radius-r-(level===levels.length-1?amount:0))<.0002,d.name);
+      counts[level]++;
+    }
+    assert.ok(counts.every(n=>n>=96),d.name);
+  }
+  return d;
+}
+const standardRack=checkRack(rack,1.5);
+assert.deepEqual(standardRack.extent,[107,50.6,6.15]);
+for(const chamfer of [0,.1,2.3,4.9]){
+  const d=checkRack({...rack,chamfer},chamfer);
+  assert.deepEqual(d.holes,standardRack.holes);
+  assert.deepEqual(d.extent,standardRack.extent);
+}
+checkRack({...rack,small:2,large:2,count:1,keepout:7,chamfer:6},6);
+for(const chamfer of [-.1,.25,5,6.1,NaN])assert.throws(()=>make({...rack,chamfer}));
 for(const n of [1,2,7,10,13,19,23,60])assert.equal(check({...rack,count:n}).holes.length,n);
 check({...rack,count:7,rows:3,small:8,large:8,keepout:9.7});
 for(const c of [{...hook,depth:13},{...hook,width:1},{...rack,small:11},{...rack,count:0},

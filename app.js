@@ -645,7 +645,7 @@ function reference(anchor) {
           <h3>The DDD lock thread</h3>
           <p>The original 8 mm lock pin uses a single-start right-hand thread. Its major and minor diameters are ${thread.major} and ${thread.minor} mm. The spacer uses ${thread.major*thread.scale} and ${Number((thread.minor*thread.scale).toFixed(4))} mm. Both have ${thread.pitch} mm pitch. Print the <a href="kits/8mm%20Lock%20Pin.stl" download>matching lock pin</a> for this custom profile.</p>
           <p>Test the thread on a small spacer before printing a large one. If PrusaSlicer reports a wall-direction error on the stock pin with Arachne, try the Classic perimeter generator and inspect the preview.</p>
-          <p>The builder follows the repeated SketchUp dimensions. The original 3×14 vertical part has slightly shorter tabs. Check the footprint against your bed and test fit before making a batch.</p>
+          <p>Check the width over the tabs against your print bed. The <a href="#builder/3x14">3×14 vertical locking spacer</a> measures 361 × 76 mm. Keep it at 100% scale so the holes line up with the panel.</p>
           <a class="link" href="SYSTEM.md" download>Download engineering notes (.md) ${icon('down',18)}</a>
         </section>
         <section id="sources">

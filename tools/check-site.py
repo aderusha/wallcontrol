@@ -226,7 +226,15 @@ def exercise(page, url, root):
     page.fill('#count', '7')
     page.select_option('#rows', '1')
     page.fill('#keepout', '6')
+    assert page.input_value('#chamfer') == '1.5'
+    download_part('#download', '1.5mm top chamfer')
+    page.fill('#chamfer', '6')
+    page.wait_for_selector('#feedback .warning')
+    assert page.is_disabled('#download')
+    page.fill('#chamfer', '0')
     download_part('#download', '7 drivers')
+    page.fill('#chamfer', '1.2')
+    download_part('#download', '1.2mm top chamfer')
     assert page.input_value('#tabThickness') == '2.1'
     download_part('[data-generate=center]', 'center - 2.1mm wall tabs')
     page.select_option('#tabThickness', '2.2')
@@ -260,6 +268,21 @@ def exercise(page, url, root):
     page.click('#panel [data-choice=horizontal]')
     page.wait_for_selector('.model-stage.interactive')
     assert page.get_attribute('#kit .primary', 'href') == 'kits/calipers-h.zip'
+    visit('home', '.hero-visual.interactive')
+    assert 'Horizontal' in page.inner_text('#home-panel')
+    visit('parts', '.thumb.interactive')
+    page.click('.families [data-type="All"]')
+    page.fill('[aria-label="Search parts"]', '3x14 Locking Spacer')
+    assert page.locator('.part-card .warning').count() == 0
+    page.locator('.part-label button', has_text='Locking Spacer').first.click()
+    page.wait_for_selector('.inspect .interactive')
+    assert '361 × 76 × 6.15 mm' in page.inner_text('.inspect .hint')
+    page.click('.inspect a[href="#builder/3x14"]')
+    page.wait_for_selector('.viewport.interactive')
+    assert page.input_value('#height') == '3' and page.input_value('#width') == '14'
+    assert page.get_attribute('#panel [data-choice=vertical]', 'aria-pressed') == 'true'
+    page.select_option('#tabThickness', '2.2')
+    assert '3x0%20Flat%20Center.stl' in page.get_attribute('#sides a[download]:nth-child(2)', 'href')
     visit('home', '.hero-visual.interactive')
     assert 'Horizontal' in page.inner_text('#home-panel')
     assert not failures, failures

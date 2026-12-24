@@ -4,7 +4,7 @@ const makerModes={
   spacer:['Spacer','Size a plain or locking back for the hooks on your panel.'],
   side:['Sidepiece','Match the height to the back spacer and the reach to the depth of the centerpiece.'],
   hook:['U-hook','Set the opening and the distance from the front edge to the back of the cutout.'],
-  drivers:['Screwdriver rack','Enter finished hole sizes. The rack places the largest holes at the back.']
+  drivers:['Screwdriver rack','Enter shaft hole diameters. The largest holes go at the back.']
 };
 function builderIntro(kind){
   return `${intro('Part builder',makerModes[kind][1])}
@@ -119,6 +119,7 @@ function loadSolid(){
 
 function customBuilder(kind){
   const side=kind==='side', hook=kind==='hook', rack=kind==='drivers', state=makerState[kind];
+  if(rack) state.chamfer??=DDDParts.driverChamfer.standard;
   const size=location.hash.split('/')[2]?.match(/^([1-8])x([0-8])$/);
   if(side&&size) Object.assign(state,{height:Number(size[1]),reach:Number(size[2])||2,
     style:size[2]==='0'?'flat':'l',tip:'flat',hand:'left',inverted:false});
@@ -145,7 +146,8 @@ function customBuilder(kind){
           <p class="hint">Depth includes the rounded end. Allow room for the object to slide in. The stops project above both arms.</p>`:
         `<div class="pair">${field('Drivers','count',1,60)}${pick('Rows','rows',8)}</div>
           <div class="pair">${field('Smallest (mm)','small',2,60,.1)}${field('Largest (mm)','large',2,60,.1)}</div>
-          ${field('Keepout around each hole (mm)','keepout',2,45,.1)}
+          <div class="pair">${field('Keepout (mm)','keepout',2,45,.1)}${field('Chamfer (mm)','chamfer',0,DDDParts.driverChamfer.max,.1)}</div>
+          <p class="hint">Keepout starts at the shaft hole and includes the 45° top chamfer. Set chamfer to 0 for straight holes.</p>
           <p class="hint" id="clearance-note"></p>`}
           <div class="pair">${pick('Reach','reach',8)}${pick('Span','width',horizontal?31:14)}</div>
           <p class="hint">Auto fits the 25.4 mm grid. <button id="home-panel" aria-haspopup="dialog">${homePanelLabel()}</button></p>`}
@@ -194,7 +196,8 @@ function customBuilder(kind){
     if(rack){
       const mode=state.count===1?'One driver uses the largest hole size.':state.large===state.small?
         'All holes have the same diameter.':'Hole diameters step evenly between sizes.';
-      $('#clearance-note').textContent=mode+' Allow at least '+(state.keepout*2)+' mm between hole edges and '+state.keepout+' mm around the perimeter.';
+      const margin=Number((state.keepout-d.chamfer).toFixed(1));
+      $('#clearance-note').textContent=mode+' Each opening has at least '+margin+' mm of flat space around the rim.';
     }
     const info=side?'Both panel patterns · 25.4 mm per unit.':
       `Use ${d.reach}-unit arms with the hooks ${d.width} slot interval${d.width===1?'':'s'} apart.`;
@@ -216,6 +219,7 @@ function customBuilder(kind){
     for(const b of buttons)b.disabled=false;
   }
   function fail(error){
+    if(rack) $('#clearance-note').textContent='';
     feedback.innerHTML=`<p class="warning">${esc(error.message)}</p>`;
     $('.view-panel').classList.add('invalid');
     $('#model-title').textContent=model?'Last valid size':'Invalid dimensions';

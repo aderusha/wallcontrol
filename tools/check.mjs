@@ -213,6 +213,10 @@ for (let i=0;i<catalog.length;i++){
   });
   partRequests.delete(i);
   const {xyz,faces}=model.parts.model;
+  if(catalog[i]==='Centerpieces/Locking_spacer/3x14 Locking Spacer.stl'){
+    assert.deepEqual(model.extent,[361,76,6.15]);
+    assert.equal(faces.length,DDD.mesh(spec(3,14)).length/3);
+  }
   assert.ok(model.extent.every(n=>n>0) && xyz.length>0 && xyz.length%3===0,catalog[i]);
   assert.ok(faces.length && faces.length%3===0 && faces.every(n=>n<xyz.length/3),catalog[i]);
 }

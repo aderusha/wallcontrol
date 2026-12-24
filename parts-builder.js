@@ -3,6 +3,8 @@
 // On horizontal centerpieces Y starts at the front, Z is up in use.
 const DDDParts=(()=>{
   const P=25.4;
+  const plateThickness=6.15;
+  const driverChamfer={standard:1.5,max:6};
   const wallTab={min:1.5,standard:2.2,max:2.5};
   const round=n=>Math.round(n*10000)/10000;
   const range=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
@@ -20,12 +22,13 @@ const DDDParts=(()=>{
   const units=(n,deduction)=>Math.ceil((n+deduction-1e-7)/P);
   function layout(c){
     const maximum=c.panel==='horizontal'?31:14;
+    const chamfer=c.kind==='drivers'?(c.chamfer??driverChamfer.standard):0;
     let layouts=[];
     if(c.kind==='hook'){
       number(c.diameter,4,150,'Opening diameter');
       number(c.depth,2,196,'Cutout depth');
       check(c.depth>=c.diameter/2,'Depth includes the round end. Use at least '+round(c.diameter/2)+' mm.');
-      layouts=[{minX:c.diameter+10,minY:c.depth+6.15,rows:[]}];
+      layouts=[{minX:c.diameter+10,minY:c.depth+plateThickness,rows:[]}];
     }else{
       check(c.kind==='drivers','Select a centerpiece.');
       number(c.count,1,60,'Driver count',true);
@@ -33,6 +36,10 @@ const DDDParts=(()=>{
       number(c.small,2,60,'Smallest hole');
       check(c.small<=c.large,'The smallest hole cannot exceed the largest.');
       number(c.keepout,2,45,'Clearance around each hole');
+      number(chamfer,0,driverChamfer.max,'Top chamfer');
+      // Keepout is measured from the shaft. Toggling the lead-in must never
+      // move a hole or change which brackets fit the rack.
+      check(chamfer<c.keepout,'Use a chamfer smaller than the keepout so the top edges stay separate.');
       number(c.rows,0,Math.min(8,c.count),'Rows',true);
       const sizes=range(c.count,i=>round(c.large-(c.large-c.small)*i/Math.max(1,c.count-1)));
       for(let n=1;n<=Math.min(8,c.count);n++){
@@ -75,8 +82,9 @@ const DDDParts=(()=>{
     const size=reach+'x'+width;
     const title=c.kind==='hook'?size+' U-hook':size+' screwdriver rack';
     const details=c.kind==='hook'?c.diameter+'mm depth '+c.depth+'mm'+(c.lip?' catch':''):
-      c.count+' drivers '+c.large+'-'+c.small+'mm clear '+c.keepout+'mm '+rows.length+' rows';
-    return {size,body,rise,length,width,reach,holes,rows,title,name:title+' '+details+'.stl'};
+      c.count+' drivers '+c.large+'-'+c.small+'mm clear '+c.keepout+'mm '+rows.length+' rows'+
+      (chamfer?' '+chamfer+'mm top chamfer':'');
+    return {size,body,rise,length,width,reach,holes,rows,chamfer,title,name:title+' '+details+'.stl'};
   }
 
   function make(kernel,c){
@@ -85,7 +93,14 @@ const DDDParts=(()=>{
     const move=(s,x,y,z)=>own(s.translate([x,y,z]));
     const box=(x,y,z,w,h,d)=>move(own(M.cube([w,h,d])),x,y,z);
     const prism=(points,h)=>own(M.extrude(points,h));
-    const roundCut=(x,y,r,h)=>move(own(M.cylinder(h+2,r,r,96)),x,y,-1);
+    function driverHole({x,y,d},chamfer){
+      const r=d/2, t=plateThickness;
+      if(!chamfer) return move(own(M.cylinder(t+2,r,r,96)),x,y,-1);
+      // A single revolved cutter keeps the bottom and straight bore at d.
+      // Extend the 45° slope above the top face to avoid a coincident cap.
+      const section=[[0,-1],[r,-1],[r,t-chamfer],[r+chamfer+1,t+1],[0,t+1]];
+      return move(own(M.revolve(section,96)),x,y,0);
+    }
     const positive=[],negative=[];
     const add=(...parts)=>positive.push(...parts);
     const cut=(...parts)=>negative.push(...parts);
@@ -96,7 +111,7 @@ const DDDParts=(()=>{
     }
     function centerpiece(){
       const d=layout(c), {rise,body,reach,length,holes}=d;
-      add(box(3.9,0,0,body,rise,6.15));
+      add(box(3.9,0,0,body,rise,plateThickness));
       for(let i=0;i<reach;i++){
         const y=12.6+i*P;
         for(const sign of [-1,1]){
@@ -130,7 +145,7 @@ const DDDParts=(()=>{
           }
         }
       }
-      for(const h of holes) cut(roundCut(h.x,h.y,h.d/2,6.15));
+      for(const h of holes) cut(driverHole(h,d.chamfer));
       return {...d,tabs:reach*2};
     }
     function side(){
@@ -271,5 +286,5 @@ const DDDParts=(()=>{
     }
     return {prints,parts,angles:[-18,29],scenes:{row:actors}};
   }
-  return {make,layout,row,wallTab};
+  return {make,layout,row,wallTab,driverChamfer};
 })();

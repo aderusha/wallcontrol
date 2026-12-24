@@ -1,4 +1,4 @@
-const revision = "7436be35269e0b57fe76f308c4a4b06d763a3e77";
+const revision = "351ddd81c775c3c5b52d8f04e9e859d7914daa77";
 const catalog = [
   "Accessories/3-4in Dowel Cap with Countersunk #8 Screw.stl",
   "Accessories/3-4in Dowel Cap with Countersunk Screw.stl",
