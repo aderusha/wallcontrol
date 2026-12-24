@@ -10,6 +10,8 @@ const partSize = name => name.match(/^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)(?=\s|_|-)/
 const byNumber = (a,b) => a.localeCompare(b,'en',{numeric:true});
 const normalizePart = s => s.toLowerCase().replaceAll('×','x').replace(/[_/.-]/g,' ').replace(/(\d)\s*x\s*(?=\d)/g,'$1x');
 const preview = item => 'assets/parts/'+item.index+'.webp';
+// Keep disk names and paths intact. A slash is only valid in the displayed size.
+const displayPart = text => text.replace(/\b3-8\b/g,'3/8');
 
 function libraryEntries() {
   try {
@@ -25,17 +27,24 @@ function libraryEntries() {
     const name=filename(file);
     const size=partSize(name);
     const family=file.split('/')[0], series=seriesName(file);
-    const title=name.slice(size?.[0].length||0,-4).replaceAll('_',' ').trim()
+    const title=displayPart(name.slice(size?.[0].length||0,-4)).replaceAll('_',' ').trim()
       .replace(/^milwaukee /i,'Milwaukee ').replace(/^10x 10mm Screwdriver Holder$/,'Screwdriver rack · 10 mm');
     const featuredIndex=featured.indexOf(name);
     const rank=featuredIndex<0 || (name.includes('Pin.stl') && family!=='Accessories')?1000:featuredIndex;
     return {file,index,name,family,series,title,rank,height:size?.[1]||'',span:size?.[2]||'',
-      terms:normalizePart(file+' '+series+(family==='Centerpieces'?' center piece':'')+(family==='Sidepieces'?' side piece':''))};
+      terms:normalizePart(file+' '+series+' '+productTerms(file)+(family==='Centerpieces'?' center piece':'')+(family==='Sidepieces'?' side piece':''))};
   }).sort((a,b)=>a.rank-b.rank || byNumber(a.name,b.name));
 }
 const relatedGuide = item => builds.find(b=>buildList(b,horizontal).some(p=>p.file===item.file));
 function description(item) {
   const {file,family,name,series,height,span}=item;
+  if(name==='1x2 Wera 3-8 Zyklop Ratchet.stl') return 'Set the head of the 3/8-inch Zyklop ratchet into the rounded pocket with the handle hanging down. The preview shows the mounted position. The STL opens upside down for printing.';
+  if(name.includes('DeWalt DCF923 ')) return 'The DCF923 is a 3/8-inch impact wrench. The cradle holds the head with the handle pointing down. Use the guide to choose the locking spacer for your panel.';
+  if (series==='Gridfinity') {
+    const grid=name.match(/Frame (\d+)x(\d+)/);
+    return `The frame holds ${grid[1]}×${grid[2]} Gridfinity cells. Mount it across bracket arms with ${height} socket rows and space the hooks ${span} intervals apart. Face the stepped recesses up.`;
+  }
+  if (series==='Honeycomb Storage Wall') return `Use ${height}×0 flats with the hooks ${span} slot intervals apart. Fit Honeycomb Storage Wall accessories to the front. The size describes the Wall Control mounting grid.`;
   if(file===oddSpacer) return 'The original has shorter tabs and non-manifold edges. Use the builder for the regular 3.9 mm tabs.';
   if (name==='3x1 Halder Secural.stl') return 'The saddle spans three slot intervals and has two tabs per end despite the 3×1 filename. Use a 2×3 back spacer with two-unit arms.';
   if (name==='1x3 Chinese Digital Calipers 150mm.stl') return 'The cradle has one connector socket per end. Use two rectangular pins in total. Select the panel pattern in the guide to get the matching brackets.';
@@ -60,7 +69,7 @@ function description(item) {
 function companions(item,guide) {
   const {height,series,name,file}=item;
   if (guide && !file.startsWith('Accessories/')) {
-    return {label:'Also in the '+guide.title.toLowerCase()+' kit',
+    return {label:'Also in the '+guide.title+' kit',
       parts:buildList(guide,horizontal).filter(part=>part.file!==file)};
   }
   if (height && (/^Spacer /.test(series) || series.includes('locking spacers'))) {
@@ -137,16 +146,21 @@ function inspectPart(item,entries) {
         </div>
         <p class="hint" role="status">Loading the 3D model…</p>
         ${matches?.length?`<div class="matches"><strong>${esc(pairing.label)}</strong>
-          ${matches.map(next=>`<button data-match="${catalog.indexOf(next.file)}"><b>${next.quantity}×</b> ${esc(filename(next.file).slice(0,-4).replaceAll('_',' '))} ${icon('right',16)}</button>`).join('')}
+          ${matches.map(next=>`<button data-match="${catalog.indexOf(next.file)}"><b>${next.quantity}×</b> ${esc(displayPart(filename(next.file).slice(0,-4).replaceAll('_',' ')))} ${icon('right',16)}</button>`).join('')}
         </div>`:''}
       </div>
       <div class="part-info">
         <b>${esc(item.family)}${item.series?' / '+esc(item.series):''}</b>
         <p>${esc(description(item))}</p>
-        <p class="source-name">${esc(name)}</p>
+        ${toolPanel([file])}
+        ${storageSystems.filter(s=>item.series===s.series).map(s=>link('#home/'+s.id,'How '+s.name+' works')).join('')}
+        <p class="source-name">STL file · ${esc(name)}</p>
         ${kitRepairs[file]?`<p>${repairNote(file)}</p><a class="btn primary" href="${kitFile(file)}" download>${icon('down')} Download print copy</a>`:''}
         <a href="${raw(file)}" data-original download class="btn${kitRepairs[file]?'':' primary'}">${icon('down')} Download ${kitRepairs[file]?'original ':''}STL</a>
         ${file===oddSpacer?link('#builder/3x14','Generate the standard 3×14'):''}
+        ${/^Sidepieces\/(Flats|L_brackets|Angle_brackets|Square_brackets)\//.test(file)?link('#builder/side','Design a sidepiece'):''}
+        ${item.series==='U hooks'?link('#builder/hook','Size a single U-hook'):''}
+        ${/Screwdriver (Holder|rack)/i.test(name)?link('#builder/drivers','Lay out a screwdriver rack'):''}
         ${guide?link('#build/'+guide.id,guide.title+' build guide'):''}
         ${mate?`<button class="link" data-mate>See matching ${mate.name.includes('Left')?'left':'right'} side ${icon('arrow',17)}</button>`:''}
         <a class="link" href="${github}" target="_blank" rel="noopener">View on GitHub ${icon('external',17)}</a>
@@ -192,8 +206,10 @@ function inspectPart(item,entries) {
   dialog.showModal();
 }
 
-function library() {
+function library(seriesId) {
   const search=selection;
+  const system=systemFor(seriesId);
+  if(system) Object.assign(search,{q:'',family:'Centerpieces',group:system.series,height:'',span:'',page:0});
   const entries=libraryEntries();
   const types=['All','Centerpieces','Sidepieces','Quickhooks','Accessories','Saved'];
   const desc={
@@ -211,6 +227,7 @@ function library() {
       <div><h1>Parts library</h1><p>Browse ${catalog.length} original and contributed STLs. Need a full set? <a href="#guides">Open build guides</a></p></div>
       <a href="${printableCommunity}" class="btn" target="_blank" rel="noopener">More on Printables ${icon('external',18)}</a>
     </div>
+    <div class="system-links"><strong>Other storage systems</strong>${storageSystems.map(s=>link('#home/'+s.id,s.name)).join('')}</div>
     <div class="families" role="group" aria-label="Part type"></div>
     <p class="family-hint"></p>
     <div class="filters">
@@ -255,12 +272,19 @@ function library() {
     button.textContent=(button.getAttribute('aria-expanded')==='true'?'Hide filters':'Filter by series and size')+(filterCount?' ('+filterCount+')':'');
   }
   function update(page=0) {
+    if(system && search.group!==system.series && location.hash==='#parts/'+seriesId) history.replaceState(null,'','#parts');
     filterLabel();
+    if(system && !clearCards && search.group===system.series && window.matchMedia('(max-width:780px)').matches){
+      $('#mobile-filter').setAttribute('aria-expanded','true');
+      filterLabel();
+    }
     const query=normalizePart(search.q).trim().split(/\s+/);
     const filtered=entries.filter(item=>inType(item) && (!search.group || item.series===search.group)
       && (!search.height || item.height===search.height) && (!search.span || item.span===search.span)
-      && query.every(t=>/^\d+x\d+$/.test(t) && item.height ? item.height+'x'+item.span===t : item.terms.includes(t)));
-    const size=20;
+      && query.every(t=>/^\d+x\d+$/.test(t) && item.height
+        ? item.height+'x'+item.span===t || (item.series==='Gridfinity' && item.title.endsWith('Frame '+t))
+        : item.terms.includes(t)));
+    const size=search.group==='Gridfinity'?systemParts(systemFor('gridfinity')).length:20;
     search.page=Math.max(0,Math.min(page,Math.ceil(filtered.length/size)-1));
     const start=search.page*size, end=Math.min(start+size,filtered.length);
     $('#found').textContent=filtered.length?`${start+1}–${end} of ${filtered.length} ${filtered.length===1?'part':'parts'}`:'No matches';
@@ -270,7 +294,8 @@ function library() {
     const gallery=$('#results');
     gallery.className=grid?'part-grid':'part-list';
     gallery.innerHTML=filtered.slice(start,end).map(item=>{
-      const {file,title,name,height,span,series,index,family}=item;
+      const {file,title,height,span,series,index,family}=item;
+      const name=displayPart(item.name.slice(0,-4));
       const guide=relatedGuide(item);
       const marked=saved.has(file);
       const size=height?height+'×'+span:'';

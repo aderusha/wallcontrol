@@ -7,8 +7,18 @@ const esc = str => String(str).replaceAll('&','&amp;').replaceAll('"','&quot;').
 const raw = file => 'https://raw.githubusercontent.com/aderusha/DDD-Printable-Wall-Control-System/'+revision+'/'+file.split('/').map(encodeURIComponent).join('/');
 const filename = file => file.split('/').pop();
 const kitFile = file => kitRepairs[file] ? 'kits/printable/'+encodeURIComponent(filename(file)) : raw(file);
-const repairNote = file => kitRepairs[file]==='origin' ? 'The print copy moves the model to the origin so slicers can find it.' :
-  kitRepairs[file]==='winding' ? 'The print copy has outward-facing triangles.' : 'The print copy fixes open edges in the mesh.';
+function repairNote(file) {
+  switch(kitRepairs[file]){
+    case 'origin': {
+      const detail=file.includes('Box Wrench')?' It also removes one zero-area triangle.':
+        file.includes('Large Pliers Rack')?' It also removes five zero-area triangles.':'';
+      return 'The original sits several meters from the origin. The print copy moves it to the origin so slicers can find it.'+detail;
+    }
+    case 'winding': return 'The mirrored left bracket had inward-facing triangles. The print copy reverses them without moving any vertices.';
+    case 'm12': return 'The original has 15 edges shared by four triangles each. The print copy cleans up these seams so each edge joins two triangles.';
+    case 'irwin': return 'The print copy repairs 119 edges shared by too many triangles and removes six zero-area triangles.';
+  }
+}
 
 // Cross-origin download attributes can be ignored for text-format STLs.
 // Save the response with the exact original filename, including spaces.
@@ -135,7 +145,7 @@ function onPanel(change) {
     change();
   });
 }
-const modelSwitch = exploded => choices('Model view',[['parts','Exploded','layers'],['whole','Assembled','box']],exploded?'parts':'whole','model-view');
+const modelSwitch = (exploded,id='model-view') => choices('Model view',[['parts','Exploded','layers'],['whole','Assembled','box']],exploded?'parts':'whole',id);
 const variant = b => b.id+(horizontal && b.lock?'-h':'');
 const link = (href,text) => `<a class="link" href="${href}">${text} ${icon('arrow',18)}</a>`;
 function cards(list) {
@@ -161,6 +171,7 @@ function setupFigure() {
   const el=$('.hero-visual');
   const scene=()=>horizontal?'hero-h':'hero';
   const viewer=assemblyView(el,scene(),true);
+  const stopSystems=startSystems();
   let clearCards=previewViews(main);
   selectChoice('model-view',v => {
     el.classList.toggle('whole',v==='whole');
@@ -177,7 +188,7 @@ function setupFigure() {
     $('.starters .cards').outerHTML=cards(builds.slice(0,3));
     clearCards=previewViews(main);
   });
-  cleanup=()=>{clearCards();viewer?.dispose();};
+  cleanup=()=>{stopSystems();clearCards();viewer?.dispose();};
 }
 const homePanelLabel=()=>`${icon(panel(),19)} ${horizontal?'Horizontal':'Vertical'} panel <span>Change</span>`;
 function leaders() {
@@ -186,7 +197,7 @@ function leaders() {
     <path d="M${sx} ${sy}L864 263H933"/>
     <circle cx="${cx}" cy="${cy}" r="7"/><circle cx="${sx}" cy="${sy}" r="7"/><circle cx="${px}" cy="${py}" r="7"/>`;
 }
-function overview() {
+function overview(anchor) {
   main.innerHTML=`
     <section class="hero">
       <div class="wrap hero-row">
@@ -195,7 +206,7 @@ function overview() {
           <h1>Modular hangers<br>for <em>Wall Control.</em></h1>
           <p>Make custom tool holders for your pegboard with 3D‑printed parts. Start with the twin hook shown here, or try the <a href="#build/driver">four-piece screwdriver rack</a>.</p>
           <div class="actions"><a class="btn primary" href="#build/double">Build this hanger ${icon('arrow')}</a>
-          <a class="btn" href="#builder">${icon('box')} Make a spacer</a></div>
+          <a class="btn" href="#builder">${icon('box')} Design a part</a></div>
           <button id="home-panel" aria-haspopup="dialog">${homePanelLabel()}</button>
         </div>
         <div class="hero-visual">
@@ -226,6 +237,7 @@ function overview() {
         <div><b>03</b><h3>Hook it onto the panel</h3><p>Insert the catches and lower the hanger. For a locking build, turn a printed pin into a round hole with a ¼-inch square drive.</p></div>
       </div>
     </div></section>
+    ${systemSections()}
     <section class="wrap block installed">
       <a class="workshop-photo" href="assets/workshop-wall.png" target="_blank" rel="noopener" title="Open full-size workshop photo in a new tab">
         <img src="assets/workshop-wall.png" alt="Blue sidepieces and white centerpieces holding sockets, screwdrivers, calipers and a cordless driver on white Wall Control panels" loading="lazy" decoding="async" width="4080" height="3072">
@@ -238,6 +250,7 @@ function overview() {
       </div>
     </section>`;
   setupFigure();
+  if(systemFor(anchor)) document.getElementById(anchor).scrollIntoView({block:'start'});
   return '3D-printable tool hangers';
 }
 const guideSearch={text:'',category:''};
@@ -262,7 +275,7 @@ function guides() {
     const keywords=normalizePart(field.value.trim()).split(/\s+/);
     const matches=builds.filter((b,i)=>{
       if(group.value==='Starter builds'?i>=3:group.value && group.value!==b.category) return false;
-      const names=buildList(b,horizontal).map(p=>filename(p.file)+' '+p.role);
+      const names=buildList(b,horizontal).map(p=>filename(p.file)+' '+p.role+' '+productTerms(p.file));
       const terms=normalizePart([b.title,b.description,b.category,...names].join(' '));
       return keywords.every(word=>terms.includes(word));
     });
@@ -304,6 +317,8 @@ function guide(b) {
         ${b.lock?`<div class="label-line"><strong>Panel pattern</strong><a class="inline" href="#reference/panels">How to tell</a></div>${panels()}<p class="hint" id="pattern-note"></p>`:
           `<p class="universal">${icon('check')} Fits vertical and horizontal panels</p>`}
         <div id="kit"></div>
+        ${toolPanel(buildList(b,horizontal).map(p=>p.file))}
+        ${systemFor(b.id)?`<div class="system-sources">${link('#home/'+b.id,'How '+systemFor(b.id).name+' works')}${systemSources(systemFor(b.id))}</div>`:''}
         <h2>Assembly</h2>
         <ol class="sequence">${b.steps.map(s=>'<li>'+s+'</li>').join('')}</ol>
         <p class="note">${icon('info')}<span>Print in millimeters at 100% in the supplied orientations. ${b.lock?'Use a ¼-inch square drive and stop once the pin engages. ':''}<a href="#reference/printing">Printing tips</a></span></p>
@@ -327,7 +342,7 @@ function guide(b) {
     $('#kit').innerHTML=`<a class="btn primary wide" download="DDD-${variant(b)}.zip" href="kits/${variant(b)}.zip">${icon('down')} Download print kit (.zip)</a>
       <div class="section-line"><h2>Print list</h2><span>${total} parts · ${parts.length} STLs</span></div>
       <div class="bom">${parts.map(({file,role,quantity})=>`<a href="${kitFile(file)}" title="Download ${esc(filename(file))}" download>
-        <strong>${quantity}×</strong><div><b>${role}</b><span>${esc(filename(file))}</span></div>${icon('down')}</a>`).join('')}</div>
+        <strong>${quantity}×</strong><div><b>${role}</b><span>${esc(displayPart(filename(file).slice(0,-4)).replaceAll('_',' '))}</span></div>${icon('down')}</a>`).join('')}</div>
       <p class="hint">Each file is included once. Print the quantity shown for each part.${connectors?' The rectangular pins print separately so the centerpiece can sit flat on the bed without supports.':''}</p>
       ${parts.filter(p=>p.repair).map(p=>`<p class="hint"><b>${p.role}</b> · ${repairNote(p.file)} <a download href="${raw(p.file)}">Download original STL</a></p>`).join('')}`;
     all('.bom a').forEach((row,i)=>{
@@ -343,9 +358,34 @@ function guide(b) {
 
 
 const config = {width:3,height:2,locking:true};
+function builderView(label) {
+  return `<div class="view-panel">
+        <div class="viewport blueprint">
+          <div class="viewer-title"><strong id="model-title"></strong>
+            <div class="view-tools">
+              ${[['out','Zoom out','minus'],['in','Zoom in','plus'],['front','Face view','front'],['reset','Reset view','reset']].map(([v,t,ic])=>`<button class="icon-btn" data-view="${v}" title="${t}" aria-label="${t}">${icon(ic)}</button>`).join('')}
+            </div>
+          </div>
+          <canvas tabindex="0" aria-label="3D ${label} preview. Drag or use arrow keys to rotate. Press Home to reset."></canvas>
+          <div class="plan"></div>
+          <div class="rotate-hint">${icon('rotate',19)} Drag to rotate</div>
+        </div>
+        <div id="stats" class="stats" aria-live="polite"></div>
+      </div>`;
+}
+
 function builder(preset) {
+  if(['side','hook','drivers'].includes(preset)) return customBuilder(preset);
   const previousPanel=horizontal;
   let panelChanged=false;
+  if (preset==='back') {
+    const target=location.hash.split('/')[2]?.match(/^([1-8])x([1-9]|[12]\d|3[01])$/);
+    if(target){
+      config.height=Number(target[1]);
+      config.width=Math.min(Number(target[2]),horizontal?31:14);
+      if(horizontal && config.height===1)config.locking=false;
+    }
+  }
   if (preset==='3x14') {
     horizontal=false;
     Object.assign(config,{height:3,width:14,locking:true});
@@ -355,7 +395,7 @@ function builder(preset) {
     <input id="${field}" type="number" inputmode="numeric" step="1" value="${config[field]}" required>
     <button data-step="1" aria-label="Increase ${field}">${icon('plus')}</button></div></div>`;
   main.innerHTML=`<section class="wrap page builder">
-    ${intro('Spacer builder','Size a centerpiece to fit your sidepieces. Preview the part and save a printable STL.')}
+    ${builderIntro('spacer')}
     <div class="workspace">
       <div class="controls">
         <div class="label-line"><strong>Panel pattern</strong><a class="inline" href="#reference/panels">How to tell</a></div>
@@ -368,19 +408,7 @@ function builder(preset) {
         <button class="btn primary wide" id="download">${icon('down')} Download spacer STL</button>
         <a class="btn wide" download href="kits/8mm%20Lock%20Pin.stl" id="pin">${icon('down')} Download lock pin STL</a>
       </div>
-      <div class="view-panel">
-        <div class="viewport blueprint">
-          <div class="viewer-title"><strong id="model-title"></strong>
-            <div class="view-tools">
-              ${[['out','Zoom out','minus'],['in','Zoom in','plus'],['front','Face view','front'],['reset','Reset view','reset']].map(([v,t,ic])=>`<button class="icon-btn" data-view="${v}" title="${t}" aria-label="${t}">${icon(ic)}</button>`).join('')}
-            </div>
-          </div>
-          <canvas tabindex="0" aria-label="3D spacer preview. Drag or use arrow keys to rotate. Press Home to reset."></canvas>
-          <div class="plan"></div>
-          <div class="rotate-hint">${icon('rotate',19)} Drag to rotate</div>
-        </div>
-        <div id="stats" class="stats" aria-live="polite"></div>
-      </div>
+      ${builderView("spacer")}
     </div>
     <div class="extra">
       <div><h2>Matching sidepieces</h2><p>For an upright spacer on its own, use one of each flat. For a rack or shelf, choose brackets with the reach your centerpiece needs.</p><div id="sides"></div></div>
@@ -425,7 +453,7 @@ function builder(preset) {
       $('#sides').innerHTML=['Left','Right'].map(hand=>{
         const part=next.height+'x0 Flat '+hand;
         return `<a class="btn" download href="${raw('Sidepieces/Flats/'+part+'.stl')}">${icon('down',17)} ${part}</a>`;
-      }).join('');
+      }).join('')+link('#builder/side/'+next.height+'x0','Customize sidepieces');
     } catch(error) {
       $('#feedback').innerHTML=`<p class="warning">${esc(error.message)}</p>`;
       $('#download').disabled=true;
@@ -583,7 +611,7 @@ function route() {
   });
   window.scrollTo(0,0);
   main.focus({preventScroll:true});
-  const title=build?guide(build):active==='home'?overview():routes[active](id);
+  const title=build?guide(build):active==='home'?overview(id):routes[active](id);
   document.title=title+' · DDD Wall Control';
 }
 window.addEventListener('hashchange',route);

@@ -3,10 +3,32 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import assert from 'node:assert/strict';
 const root = new URL('../', import.meta.url);
-for (const name of ['thread','spacer','catalog','builds','assets/guide-models','assembly','viewer','library']) {
+for (const name of ['thread','spacer','catalog','builds','assets/guide-models','assembly','viewer','products','systems','library']) {
   runInThisContext(readFileSync(new URL(name+'.js',root),'utf8'),{filename:name+'.js'});
 }
 const {DDD,catalog,builds,buildList,kitRepairs}=runInThisContext('({DDD,catalog,builds,buildList,kitRepairs})');
+const {toolListings,productsByFile,storageSystems,systemParts,description,displayPart}=runInThisContext(
+  '({toolListings,productsByFile,storageSystems,systemParts,description,displayPart})');
+for(const s of storageSystems){
+  const paths=systemParts(s);
+  assert.ok(builds.some(b=>b.id===s.id));
+  assert.equal(paths.length,s.id==='gridfinity'?22:3);
+  for(const file of paths){
+    const name=file.split('/').pop();
+    const [,height,span]=name.match(/^(\d+)x(\d+)/);
+    assert.ok(!description({series:s.series,name,height,span}).includes('undefined'));
+  }
+}
+assert.equal(displayPart('Wera 3-8 Zyklop Ratchet'),'Wera 3/8 Zyklop Ratchet');
+assert.equal(new Set(toolListings.map(p=>p.asin)).size,toolListings.length);
+assert.equal(new Set(toolListings.map(p=>p.href)).size,toolListings.length);
+for(const {asin,href,parts} of toolListings){
+  assert.match(asin,/^[A-Z0-9]{10}$/);
+  assert.match(href,/^https:\/\/link\.amazon\/[a-zA-Z0-9]+$/);
+  assert.ok(parts.length && new Set(parts).size===parts.length);
+}
+for(const file of productsByFile.keys()) assert.ok(catalog.includes(file),file);
+console.log(toolListings.length,'SiteStripe links for',productsByFile.size,'parts.');
 const {scenes,parts}=runInThisContext('guideModels');
 const {modelBounds,perspectiveCamera,partGeometry,partRequests}=runInThisContext('({modelBounds,perspectiveCamera,partGeometry,partRequests})');
 const close = (a,b,eps=.0001) => assert.ok(Math.abs(a-b)<eps, [a,b].join(' != '));
@@ -163,3 +185,4 @@ for (let i=0;i<catalog.length;i++){
   assert.ok(faces.length && faces.length%3===0 && faces.every(n=>n<xyz.length/3),catalog[i]);
 }
 console.log(total,'spacer configurations,',builds.length,'guides,',kits.length,'kits,',Object.keys(scenes).length,'animated scenes,',catalog.length,'STL previews.');
+await import('./check-parts.mjs');

@@ -1,12 +1,12 @@
 # DDD Wall Control
 
-**[Open the interactive site](https://derushadigital.com/wallcontrol/)** · [Build guides](https://derushadigital.com/wallcontrol/#guides) · [Parts library](https://derushadigital.com/wallcontrol/#parts) · [Spacer builder](https://derushadigital.com/wallcontrol/#builder)
+**[Open the interactive site](https://derushadigital.com/wallcontrol/)** · [Build guides](https://derushadigital.com/wallcontrol/#guides) · [Parts library](https://derushadigital.com/wallcontrol/#parts) · [Part builder](https://derushadigital.com/wallcontrol/#builder)
 
 This repository hosts the interactive guides and printable kits for [Derusha Digital Designs' modular Wall Control hangers](https://github.com/aderusha/DDD-Printable-Wall-Control-System). The original CAD, STL contributions and model discussions live in that project.
 
 ## Local preview
 
-Open [index.html](index.html) directly in a current browser. The guides, interactive models, ZIP kits, fonts and spacer builder live in this folder. No install, bundler, database or server code is required. Most individual STL links use GitHub. Kit-specific print copies are hosted here. The theme, saved parts and explicit panel choice stay in browser storage when available.
+Open [index.html](index.html) directly in a current browser. The guides, interactive models, ZIP kits, fonts and part builders live in this folder. No install, bundler, database or server code is required. Most individual STL links use GitHub. Kit-specific print copies are hosted here. The theme, saved parts and explicit panel choice stay in browser storage when available.
 
 The default panel is **vertical**. Use **Change** on the overview or switch the panel on any guide with a lock, in the builder or in the panel reference. The choice applies across the site. Older previews used a different browser preference. This version starts with vertical until the user explicitly selects horizontal. The library shortcut for the original 3×14 vertical spacer opens that size on the matching pattern and restores the previous choice when you leave.
 
@@ -28,17 +28,28 @@ The site uses a pinned snapshot of the models. Pushing to the CAD repository alo
 
 For a local HTTP preview, run `python -B -m http.server 8000 --bind 127.0.0.1` from this directory and open [localhost](http://127.0.0.1:8000/). Stop it with Ctrl+C.
 
+* [Sidepieces](https://derushadigital.com/wallcontrol/#builder/side) include flats and L, angle and square brackets. Choose left, right or center. A second download makes the opposite end without re-entering sizes.
+* [U-hooks](https://derushadigital.com/wallcontrol/#builder/hook) use the opening diameter and total cutout depth. [Screwdriver racks](https://derushadigital.com/wallcontrol/#builder/drivers) use a shaft diameter range, driver count and clear space around each hole. Both calculate a grid size and link to matching sides and backs.
+* [Gridfinity](https://derushadigital.com/wallcontrol/#home/gridfinity) and [Honeycomb Storage Wall](https://derushadigital.com/wallcontrol/#home/honeycomb) have their own interactive examples and filtered part lists.
+* Selected tools have Amazon affiliate links in their part descriptions and relevant guides. See the [model matching notes](tools/product-coverage.md) and [print copy details](SYSTEM.md#printable-copies-and-verification).
+
 ## Using the 3D views
 
 Drag or use arrow keys to rotate. Pinch, use the zoom buttons, press + or −, or scroll over a focused canvas to zoom. Shift-drag or drag with two fingers to pan. Home resets the view. On the full models, double-click also resets. Hover or focus a print-list entry to highlight those parts in the guide. Use **Exploded** and **Assembled** to animate the joint sequence, or switch instantly if the device requests reduced motion.
 
 All views use perspective. Each model has a fixed orbit pivot. The camera uses the model's initial angle and, for animated views, both end positions to establish a single framing. Rotating or moving parts never adjusts magnification. If a long part goes outside the view, zoom out. The animation shows how the pieces relate and does not simulate material deformation or installation forces.
 
-Use a browser with WebGL 2 and DecompressionStream for the full experience. If 3D is unavailable, rendered stills and a builder face diagram keep the print instructions and downloads usable.
+Use a browser with WebGL 2 and DecompressionStream for the full experience. The custom generators load a local WebAssembly module when selected. If WebGL is unavailable, use the rendered illustrations or check the downloaded STL in a slicer.
 
 ## Maintain the site
 
-`index.html`, `style.css` and `app.js` provide navigation and the UI. `library.js` and `library.css` handle search and part inspection. `builds.js` is shared between the browser and the packager. Classic scripts allow local previews from file URLs. The generated data files are `catalog.js`, `thread.js`, `assets/guide-models.js` and the numeric packets in `assets/guides/` and `assets/parts/`.
+`systems.js` defines the integration examples. The [tool map](products.js) indexes SiteStripe links by exact STL filename. The links only appear on matching parts and guides. Keep the nearby affiliate disclosure and use a fresh SiteStripe short link copied from the selected product’s bare URL.
+
+`parts-builder.js` computes the dimensions and solid geometry. `builder-ui.js` controls the browser workflow. `catches.js` holds the outlines from four SketchUp flat exports. Run `python -B tools/extract-catches.py` against the adjacent model checkout to regenerate them. The Wera 3/8 Zyklop has a display-only orientation adjustment in `tools/render-catalog.py`. Use `--only 184` for that part in the current snapshot.
+
+For the offline solid kernel, run `node tools/bundle-manifold.mjs <path-to-node_modules/manifold-3d>` with manifold-3d 4.0.0. The script embeds its WASM and copies the license. The browser loads the resulting file only for sidepieces, U-hooks and driver racks. The spacer builder still uses the measured helical thread mesh.
+
+`index.html`, `style.css` and `app.js` provide navigation and the UI. `library.js` and `style.css` handle search and part inspection. `builds.js` is shared between the browser and the packager. Classic scripts allow local previews from file URLs. The generated data files are `catalog.js`, `thread.js`, `assets/guide-models.js` and the numeric packets in `assets/guides/` and `assets/parts/`.
 
 `viewer.js` defines the perspective camera and spacer transforms. `assembly.js` draws rigid parts with WebGL 2, including the guides, builder and individual models. Cards share a WebGL context and load as they approach the viewport. Guide parts load on demand and share losslessly compressed geometry. The library meshes use compressed 16-bit display coordinates, with print dimensions calculated before quantization. This has no effect on the original STL files.
 
@@ -46,6 +57,7 @@ Run these commands from the website folder. For the same checks as CI, use Node.
 
 | Task | Command | Dependencies |
 | --- | --- | --- |
+| Sweep all 1,800 sidepiece combinations | `node tools/check-parts.mjs --all` | Node.js 24 |
 | Check geometry, STL encoding and guide assets | `node tools/check.mjs` | Current Node.js, tested on 24 |
 | Check ZIP contents, closed meshes and assembled fit | `python -B tools/check-fits.py` | Python 3, NumPy, Pillow, manifold3d 4.0 and Node.js |
 | Exercise the local site in Chrome | `python -B tools/check-site.py` | Python 3, Playwright and Chrome |
@@ -71,5 +83,7 @@ For a new guide, add a descriptive entry in `builds.js`. Reference exact reposit
 `tools/check-fits.py` also opens the actual ZIPs and tests mesh connections, overlaps and connector mates in mounted coordinates. These digital checks still need printer and panel testing. See [fit checks](SYSTEM.md#fit-checks-before-a-batch) before printing a large set.
 
 ## Credits
+
+The custom part builder includes [Manifold](https://github.com/elalish/manifold), distributed under the [Apache License 2.0](assets/manifold.LICENSE.txt).
 
 The original models, belt clip photo and DCF923 photo are from [Allen Derusha and contributors](https://github.com/aderusha/DDD-Printable-Wall-Control-System), distributed with the [MIT license](LICENSE). Allen supplied the [homepage workshop photo](assets/workshop-wall.png) separately. The site illustrations are renders of the models. Inter and Manrope are locally hosted Latin variable fonts from Fontsource 5.3.2 under their respective [Inter](assets/inter-OFL.txt) and [Manrope](assets/manrope-OFL.txt) SIL Open Font Licenses.

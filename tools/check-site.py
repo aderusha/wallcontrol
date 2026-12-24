@@ -75,10 +75,41 @@ def exercise(page, url, root):
     page.fill('#guide-search', 'calipers')
     page.wait_for_selector('[data-scene=calipers].interactive')
     assert page.locator('#guides .card').count() == 1
+    page.fill('#guide-search', 'DCF923B')
+    page.wait_for_selector('[data-scene=impact].interactive')
+    assert page.locator('#guides .card').count() == 1
+    visit('build/impact', '.tool-products')
+    listing = page.locator('.tool-products a')
+    assert 'DCF923B' in listing.inner_text()
+    assert 'sponsored' in listing.get_attribute('rel')
+    assert listing.get_attribute('href').startswith('https://link.amazon/')
+    assert 'As an Amazon Associate' in page.inner_text('.tool-products')
+    product_url = listing.get_attribute('href')
     visit('parts', '.thumb.interactive')
+    page.fill('[aria-label="Search parts"]', 'DCF923B')
     page.locator('.part-label button').first.click()
     page.wait_for_selector('.inspect .interactive')
+    assert page.get_attribute('.inspect .tool-products a', 'href') == product_url
     page.keyboard.press('Escape')
+    page.fill('[aria-label="Search parts"]', 'Wera 3/8 Zyklop')
+    assert '3/8 Zyklop' in page.inner_text('.part-label button')
+    page.fill('[aria-label="Search parts"]', 'Knipex 86 05 250')
+    page.locator('.part-label button').first.click()
+    page.wait_for_selector('.inspect .interactive')
+    assert page.locator('.inspect .tool-products a').count() == 3
+    page.keyboard.press('Escape')
+    for name, count in [('gridfinity', 22), ('honeycomb', 3)]:
+        visit('home/' + name, f'#{name} .model-stage.interactive')
+        page.click(f'#{name}-model-view [data-choice=parts]')
+        assert page.get_attribute(f'#{name} .part-still img', 'src') == f'assets/{name}-parts.webp'
+        page.click(f'#{name} a[href="#parts/{name}"]')
+        page.wait_for_selector('.part-card')
+        assert page.locator('.part-card').count() == count
+        page.locator('.part-label button').first.click()
+        page.wait_for_selector('.inspect .interactive')
+        assert page.locator(f'.inspect a[href="#home/{name}"]').count() == 1
+        page.keyboard.press('Escape')
+        page.click('#clear')
 
     visit('builder', '.viewport.interactive')
     assert page.get_attribute('#panel [data-choice=vertical]', 'aria-pressed') == 'true'
@@ -87,7 +118,51 @@ def exercise(page, url, root):
     data = generated.value.path().read_bytes()
     assert len(data) > 84 and len(data) == 84 + int.from_bytes(data[80:84], 'little') * 50
 
+    def download_part(selector, expected):
+        with page.expect_download() as result:
+            page.click(selector)
+        assert expected in result.value.suggested_filename
+        binary = result.value.path().read_bytes()
+        assert len(binary) == 84 + int.from_bytes(binary[80:84], 'little') * 50 > 84
+
+    visit('builder/side', '.viewport.interactive')
+    page.click('#style [data-choice=l]')
+    page.check('#inverted')
+    page.click('#tip [data-choice=hook]')
+    download_part('#download', 'hook inverted left')
+    download_part('#opposite', 'hook inverted right')
+    page.click('#style [data-choice=flat]')
+    page.click('#hand [data-choice=center]')
+    assert not page.is_visible('#opposite')
+    download_part('#download', '2x0 flat center')
+    visit('builder/hook', '.viewport.interactive')
+    page.fill('#diameter', '38.1')
+    page.fill('#depth', '10')
+    page.wait_for_selector('#feedback .warning')
+    assert page.is_disabled('#download')
+    page.fill('#depth', '55')
+    page.check('#lip')
+    download_part('#download', '38.1mm depth 55mm catch')
+    page.click('#sides a[href^="#builder/side/"]')
+    page.wait_for_selector('#style')
+    assert page.input_value('#reach') == '3'
+    visit('builder/drivers', '.viewport.interactive')
+    page.fill('#count', '7')
+    page.select_option('#rows', '1')
+    page.fill('#keepout', '6')
+    download_part('#download', '7 drivers')
+    page.click('#sides a[href^="#builder/back/"]')
+    page.wait_for_selector('#panel')
+    assert page.input_value('#width') == '6'
+
     page.set_viewport_size({'width': 390, 'height': 844})
+    for name in ['side', 'hook', 'drivers']:
+        visit('builder/' + name, '.viewport.interactive')
+        assert page.is_enabled('#download')
+    visit('home/honeycomb', '#honeycomb .model-stage.interactive')
+    page.click('#honeycomb a[href="#parts/honeycomb"]')
+    page.wait_for_selector('#group')
+    assert page.locator('.part-card').count() == 3
     visit('build/calipers', '.model-stage.interactive')
     page.click('#panel [data-choice=horizontal]')
     page.wait_for_selector('.model-stage.interactive')
@@ -95,7 +170,7 @@ def exercise(page, url, root):
     visit('home', '.hero-visual.interactive')
     assert 'Horizontal' in page.inner_text('#home-panel')
     assert not failures, failures
-    print(f'Chrome passed at {url} with {builds} guides, panel switching, 3D previews, ZIP and STL downloads.')
+    print(f'Chrome passed at {url} with {builds} guides, storage systems, tool links, four builders, ZIP and STL downloads.')
 
 
 def main():

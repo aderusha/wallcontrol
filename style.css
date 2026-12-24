@@ -91,10 +91,10 @@ p a:hover,.inline:hover,.link:hover,.foot a:hover,.toc a:hover,.back:hover{text-
 .choices button{flex:1;gap:8px;min-height:40px;font-size:15px;border-radius:7px;color:var(--sub);padding:7px 14px;white-space:nowrap}
 .choices button:hover{color:var(--blue);background:var(--tint)}
 .choices button[aria-pressed=true]{background:var(--surface);color:var(--blue);box-shadow:0 1px 5px #15264c21,inset 0 0 0 1px var(--line)}
-#model-view{margin-top:-8px;position:relative;background:var(--surface);box-shadow:var(--shadow);align-self:center;border-radius:30px}
-#model-view button{border-radius:25px;min-height:37px;padding:8px 16px}
-#model-view button[aria-pressed=true]{color:white;background:var(--ink);box-shadow:none}
-[data-theme=dark] #model-view button[aria-pressed=true]{background:var(--button)}
+:is(#model-view,[id$="-model-view"]){margin-top:-8px;position:relative;background:var(--surface);box-shadow:var(--shadow);align-self:center;border-radius:30px}
+:is(#model-view,[id$="-model-view"]) button{border-radius:25px;min-height:37px;padding:8px 16px}
+:is(#model-view,[id$="-model-view"]) button[aria-pressed=true]{color:white;background:var(--ink);box-shadow:none}
+[data-theme=dark] :is(#model-view,[id$="-model-view"]) button[aria-pressed=true]{background:var(--button)}
 .block{padding-block:55px 65px}
 .starters{padding-top:46px}
 .section-line,.label-line,.toolbar{justify-content:space-between;gap:18px}
@@ -298,7 +298,7 @@ dialog .actions button{flex:1}
   .hero .btn{padding:11px 12px;font-size:15px}
   .actions{gap:9px}
   .side-label{left:85%}
-  #model-view{margin-top:4px}
+  :is(#model-view,[id$="-model-view"]){margin-top:4px}
   .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
   .steps{gap:22px}
   .foot>div{margin-left:0}
@@ -381,8 +381,8 @@ dialog .actions button{flex:1}
   .center-label{top:2%}
   .pin-label{left:11%;top:87%}
   .anno{font-size:13px}
-  #model-view{margin-top:13px}
-  #model-view button{font-size:14px;padding:7px 13px}
+  :is(#model-view,[id$="-model-view"]){margin-top:13px}
+  :is(#model-view,[id$="-model-view"]) button{font-size:14px;padding:7px 13px}
   .cards{grid-template-columns:1fr;gap:22px}
   .part-count{top:12px;left:12px}
   .section-line{gap:14px;flex-wrap:wrap}
@@ -441,7 +441,7 @@ dialog .actions button{flex:1}
 .hero-visual:is(.turned,.moving) :is(.anno,.leaders){opacity:0}
 .hero-controls,.assembly-tools,.assembly-tools span{display:flex;align-items:center;justify-content:center;gap:6px}
 .hero-controls{gap:15px;margin-top:7px;max-width:100%;flex-wrap:wrap}
-.hero-controls #model-view{margin:0}
+.hero-controls :is(#model-view,[id$="-model-view"]){margin:0}
 .assembly-tools{display:none}
 .ready .assembly-tools{display:flex}
 .assembly-tools span{color:var(--sub);font-size:15px;background:var(--soft);font-weight:550;margin-right:auto}
@@ -469,7 +469,7 @@ body.view-open .top{z-index:0}
 @media(max-width:780px){
   .model-stage:not(.expanded) .model-frame{max-width:490px;margin-inline:auto}
   .hero-controls{margin-top:15px}
-  .model-stage #model-view{margin-top:0}
+  .model-stage :is(#model-view,[id$="-model-view"]){margin-top:0}
 }
 @media(max-width:595px){
   .hero-copy .actions{flex-direction:column}
@@ -481,7 +481,83 @@ body.view-open .top{z-index:0}
   .assembly-tools button{width:33px;height:34px}
 }
 @media(max-width:374px){
-  .hero-controls #model-view button{padding-inline:9px}
+  .hero-controls :is(#model-view,[id$="-model-view"]) button{padding-inline:9px}
   .assembly-tools span{font-size:13px}
   .model-stage{padding:12px}
+}
+
+/* Storage systems and matching tools */
+.other-system{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%;border-bottom:1px solid var(--line)}
+.other-system>*{min-width:0}
+.other-system .eyebrow{margin-bottom:12px}
+.other-system p{margin-top:14px;font-size:17px}
+.other-system .actions{margin-top:22px}
+.other-system .model-stage:not(.expanded){padding:18px 22px 22px;gap:12px}
+.other-system .model-stage.expanded .part-still{display:none}
+.system-links,.system-sources{display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:20px;align-items:center}
+.system-links .link,.system-sources .link,.tool-products .link{font-size:16px;text-align:left;justify-content:flex-start;gap:6px}
+.system-links+.families{margin-top:18px}
+.tool-products{display:flex;align-items:start;flex-direction:column;gap:9px;padding:16px 18px;background:var(--soft);border:1px solid var(--line);border-radius:12px}
+.tool-products p{color:var(--muted);font-size:15px;line-height:1.5}
+.detail-right .tool-products{margin-block:22px}
+@media(max-width:970px){
+  .other-system p{font-size:16px}
+  .other-system .actions{gap:9px}
+  .other-system .btn{padding-inline:12px}
+}
+@media(max-width:780px){
+  .other-system{grid-template-columns:1fr;gap:22px}
+  .system-links{gap:10px 18px}
+  .system-links strong{width:100%}
+  .other-system .eyebrow{justify-content:start}
+}
+@media(max-width:420px){
+  .other-system .actions .btn{width:100%}
+  .other-system .model-stage:not(.expanded){padding:12px}
+  .other-system .choices button{padding-inline:7px}
+  .other-system .assembly-tools span{font-size:13px}
+}
+/* All generators share the same measured viewport and controls. */
+.builder.page{padding-top:32px}
+.builder .intro{margin-bottom:15px}
+.builder .intro p{margin-top:9px}
+.maker-nav{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:24px}
+.maker-nav a{font-size:17px;font-weight:650;letter-spacing:-.02em;padding:12px 18px;color:var(--sub);border-bottom:3px solid transparent}
+.maker-nav a:hover,.maker-nav a[aria-current]{color:var(--blue);background:var(--tint);border-radius:10px 10px 0 0}
+.maker-nav a[aria-current]{border-color:var(--blue)}
+.maker .pair,.maker>.step-field,.maker .check,.maker>.hint{margin-bottom:15px}
+.maker .choices{margin-bottom:15px}
+.maker #home-panel{margin-top:4px;display:flex;min-height:32px}
+.maker #style{display:grid;grid-template-columns:1fr 1fr}
+.maker .choices button{font-size:16px}
+.maker .step-field{display:block;min-width:0;font-weight:650;letter-spacing:-.02em}
+.maker select{display:block;background:var(--surface);border:1px solid var(--field);border-radius:9px;width:100%;height:48px;padding:0 13px;margin-top:7px}
+.maker .check{display:flex;align-items:center;gap:11px;cursor:pointer;font-weight:600}
+.maker .check input{height:21px;width:21px;flex:none;accent-color:var(--blue);margin:0}
+.maker .hint{font-size:16px}
+.maker details{margin-top:10px}
+.maker summary{color:var(--blue);cursor:pointer;font-weight:650}
+.maker #feedback{margin-bottom:17px}
+.maker #feedback .warning{margin-top:12px}
+.maker #opposite{margin-top:10px}
+.maker .hint .link{display:inline-flex;font-size:16px}
+.builder #sides .link{display:flex;font-size:16px;justify-content:flex-start;flex-basis:100%}
+.builder .plan:not(:empty){padding:24px;cursor:auto}
+@media(min-width:781px){
+  .builder .view-panel{align-self:start;position:sticky;top:18px;height:clamp(540px,72vh,750px)}
+  .maker.controls{padding:22px}
+}
+@media(max-width:780px){
+  .maker-nav{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .maker-nav a{font-size:16px;text-align:center;padding:9px 1px}
+  .builder .intro{margin-bottom:14px}
+  .maker .pair{gap:10px}
+  .maker .stepper button{min-width:33px}
+  .maker .stepper input{font-size:17px;padding:0}
+  .maker .choices button{padding-inline:3px}
+}
+@media(max-width:374px){
+  .maker-nav a,.maker .choices button,.maker .step-field{font-size:15px}
+  .maker .stepper button{min-width:28px}
+  .maker .stepper input{font-size:16px}
 }

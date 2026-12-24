@@ -66,6 +66,30 @@ The uninterrupted turns in `Accessories/Locking Screw thread model.stl` and `Acc
 * The separate **4x10x8mm Pin** measures 3.9 × 9.9 × 7.9 overall. Half inserts into each socket. When the centerpiece needs a bed orientation that would leave its tabs suspended, recess both ends and print the pins separately to avoid supports. The 2×3 clip-on and flush blanks take four loose pins. The regular blank and locking spacer have integral tabs. The flush blank measures 8.7 thick, the sampled clip-on 8.6.
 * The 2×2 flat L bracket starts its forward sockets about 21.55 from the panel and repeats at 25.4. A horizontally mounted two-row centerpiece fits these two sockets. One row of tabs on the upright back and one on the arm are separate attachment points.
 
+## Generating custom parts
+
+The [sidepiece builder](index.html#builder/side) uses a drawing with the wall at X = 10 mm, Y up, and the socket face on the print bed. The upright is H × 25.4 − 0.2 mm high. Measure from the bottom of the upright, excluding the catch tip. The four blade sections are taken from the flat 1×0 through 4×0 SketchUp exports. The single-row and bottom odd-height stations have a 0.1 mm difference at the root. The top catch is followed by one lower catch every 50.8 mm. The other hand mirrors the XY outline, keeping the catches on the bed.
+
+| Feature | Dimensions in mm |
+| --- | --- |
+| Wall sockets | Center X = 14.35, Y = 12.6 + 25.4 × row, starting at row 0 |
+| Arm sockets | Center X = 29.05 + 25.4 × station, Y = 4.35 from the bearing edge |
+| Arm tip | X = 16.35 + 25.4 × reach |
+| End bracket | 6.35 thick arm, 13.7 thick upright |
+| Center bracket | 27.6 between socket faces, one extra panel interval between bays |
+
+Flat uprights, the L corner radius, two-row angle openings and arm socket positions follow the original parts. Taller angle webs, square panels and custom combinations use a regular layout with clearance for the diagonal, so secondary openings may differ from hand-drawn versions. The square profile uses full-unit reaches. Inverting an L or angle moves the arm to the bottom and keeps the wall catches upright.
+
+The [U-hook](index.html#builder/hook) uses a 6.15 mm plate. Depth runs from the front edge to the farthest point of the semicircular cutout at its narrowest section. The diameter is also the throat width. The default 30 × 35 mm opening fits a 2×2 plate. Auto sizing leaves at least 5 mm on each side and 6.15 mm at the back. Plain hooks have a 2 mm top round-over. The front-stop variant has straight walls and 3.2 mm raised stops.
+
+The [screwdriver rack](index.html#builder/drivers) uses a flat plate and through holes. Diameters vary linearly from largest at the back to smallest at the front. A single hole uses the larger size. The keepout is radial distance from the hole edge. For a shaft hole of 8 mm and handle diameter of 28 mm, enter at least (28 − 8) / 2 = 10 mm and add any desired clearance. Rows have rectangular cells sized for this space. Auto tries one through eight balanced rows and favors compact footprints. Reach and span overrides let a plate fit an existing pair of sidepieces. Confirm the largest handles clear the wall and each other before committing to a print.
+
+### Generator checks
+
+The browser uses the same triangle coordinates for preview and binary STL output. The preview applies a rigid rotation to show the part in use. The generator checks include edge pairing, tab engagement, interference and hole spacing. The full sidepiece sweep covers 1,800 configurations. The first comparison against five original STL exports used the 1×0 left flat, 7×0 center flat, 2×2 flat-ended L and angle left brackets and the 2×2 30 mm U-hook. After aligning their bounding boxes, the volume in one mesh but not the other was under 0.005% of the reference volume in each case. This comparison applies only to those five examples.
+
+Eleven sample generator outputs sliced in PrusaSlicer 2.9.7 at 0.2 mm layer height with four Classic perimeters and supports off. Physical fit, sag and load capacity still need testing, especially on long arms and wide shelves.
+
 ## Guide-specific fit notes
 
 These recipes use the sockets in the printable files. Check the actual model when an older description or a size in the filename disagrees with it.
@@ -88,9 +112,23 @@ The homepage uses a cropped panel. In the 2×1 hook bracket the gap for the stee
 
 The library inspector offers a separate **original STL** wherever a kit uses a print copy. The kit buttons, print lists and ZIPs all refer to the same printable files. The original CAD and exports are unchanged.
 
-* Two mirrored parts, the 3×2 and 3×3 flat left angle brackets, had inward-facing triangles. The print copies reverse the winding and recompute the normals at the same vertex positions.
-* The M12 single battery pocket and the Irwin stripper and crimper rack had mesh seams. The print copies use manifold3d with respective tolerances of 0.002 and 0.001 mm.
-* The Knipex block, needle file rack, box wrench holder, Sharpie rack, Wera Kraftform and T-handle racks, and large pliers rack were exported 2.6 to 6 meters from the origin. PrusaSlicer CLI detected no layers there. Their print copies translate the part to the origin without scaling or rotation and retriangulate collinear faces with a 0.00001 mm tolerance.
+The seven displaced exports produced no layers in the original PrusaSlicer CLI check. The X values below are the leftmost coordinates in the source STL, in millimeters. Each print copy moves the minimum corner to the origin without rotating or scaling the part. It retriangulates collinear faces at 0.00001 mm tolerance.
+
+| Part | What changed in the print copy |
+| --- | --- |
+| 1×3 Knipex 86 05 three-wrench block | Moved from X = 3471 mm. |
+| 1×5 rack for twelve 3.5 mm needle files | Moved from X = 5771.1 mm. |
+| 2×3 rack for five 6 mm box wrenches | Moved from X = 4996.1 mm and removed one zero-area triangle. |
+| 2×4 Sharpie Magnum triple holder | Moved from X = 5996.1 mm. |
+| 2×5 Wera Kraftform Plus 160i/6 | Moved from X = 2601.7 mm. The labeled 2×7 is a separate part. |
+| 2×6 Wera Hex-Plus metric T-handle rack | Moved from X = 4680.125 mm. |
+| 4×4 large pliers rack | Moved from X = 3692.1 mm and removed five zero-area triangles. |
+| 3×2 angle bracket, flat left | Reversed inward triangle order and recalculated normals, keeping every vertex in place. |
+| 3×3 angle bracket, flat left | Same mirrored-face correction, with every vertex in place. |
+| 2×2 Milwaukee M12 single battery pocket | Rebuilt 15 edges shared by four faces each. Used a 0.002 mm simplification tolerance. |
+| 2×5 Irwin crimper and stripper rack | Rebuilt 118 edges shared by four faces and one shared by eight. Removed six zero-area triangles. Used a 0.001 mm tolerance. |
+
+Each edge now has exactly two triangles meeting in opposite directions. The largest measured difference in any overall dimension across these 11 STLs was under 0.00001 mm. The Wera 3/8 Zyklop uses a separate preview rotation and retains the original print orientation in the STL.
 
 The mesh conversion checks that simplification changes the bounding box by at most 0.0001 mm and the volume by less than 0.01 mm³. All 66 distinct kit STLs passed the PrusaSlicer 2.9.7 manifold check and produced G-code at 0.2 mm layer height, four Classic perimeters and supports off. The top layers agreed with the part heights within one layer.
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DDD Wall Control • 3D-printable tool hangers</title>
-  <meta name="description" content="Learn the Derusha Digital Designs Wall Control hanger system, get complete STL kits, search the part library and generate custom locking spacers in your browser.">
+  <meta name="description" content="Learn the Derusha Digital Designs Wall Control hanger system, get complete STL kits, search the part library and generate custom spacers, sidepieces, U-hooks and screwdriver racks in your browser.">
   <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="https://derushadigital.com/wallcontrol/">
   <link rel="icon" href="assets/ddd.svg" type="image/svg+xml">
@@ -16,11 +16,16 @@
   <link rel="stylesheet" href="library.css">
   <script defer src="thread.js"></script>
   <script defer src="spacer.js"></script>
+  <script defer src="catches.js"></script>
+  <script defer src="parts-builder.js"></script>
+  <script defer src="builder-ui.js"></script>
   <script defer src="viewer.js"></script>
   <script defer src="assets/guide-models.js"></script>
   <script defer src="assembly.js"></script>
   <script defer src="catalog.js"></script>
   <script defer src="builds.js"></script>
+  <script defer src="products.js"></script>
+  <script defer src="systems.js"></script>
   <script defer src="library.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -33,7 +38,7 @@
         <a href="#home">Overview</a>
         <a href="#guides">Build guides</a>
         <a href="#parts">Parts library</a>
-        <a href="#builder">Spacer builder</a>
+        <a href="#builder">Part builder</a>
         <a href="#reference">How it works</a>
       </nav>
       <div class="end">
@@ -43,13 +48,13 @@
       </div>
     </div>
   </header>
-  <main id="main" tabindex="-1"><noscript>This guide uses JavaScript to display the parts and build spacers. You can also <a href="https://github.com/aderusha/DDD-Printable-Wall-Control-System">browse the original models on GitHub</a>.</noscript></main>
+  <main id="main" tabindex="-1"><noscript>This guide uses JavaScript to display the parts and build parts. You can also <a href="https://github.com/aderusha/DDD-Printable-Wall-Control-System">browse the original models on GitHub</a>.</noscript></main>
   <div role="status" class="download-state" hidden></div>
   <footer>
     <div class="wrap foot">
       <a href="#home" class="brand"><img src="assets/ddd.svg" width="56" height="28" alt="DDD">Wall Control</a>
       <span>Derusha Digital Designs<br>By Allen Derusha and contributors</span>
-      <div><a href="#reference">Fit guide</a><a href="https://www.printables.com/search/models?q=tag%3Adddwallcontrol" target="_blank" rel="noopener">Printables</a><a href="https://github.com/aderusha/DDD-Printable-Wall-Control-System/discussions">Discussions</a><a href="https://github.com/aderusha/DDD-Printable-Wall-Control-System/blob/main/LICENSE">MIT License</a></div>
+      <div><a href="#reference">Fit guide</a><a href="#home/gridfinity">Gridfinity</a><a href="#home/honeycomb">Honeycomb</a><a href="https://www.printables.com/search/models?q=tag%3Adddwallcontrol" target="_blank" rel="noopener">Printables</a><a href="https://github.com/aderusha/DDD-Printable-Wall-Control-System/discussions">Discussions</a><a href="https://github.com/aderusha/DDD-Printable-Wall-Control-System/blob/main/LICENSE">MIT License</a></div>
     </div>
   </footer>
 </body>
