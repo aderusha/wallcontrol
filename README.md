@@ -1,0 +1,75 @@
+# DDD Wall Control
+
+**[Open the interactive site](https://derushadigital.com/wallcontrol/)** · [Build guides](https://derushadigital.com/wallcontrol/#guides) · [Parts library](https://derushadigital.com/wallcontrol/#parts) · [Spacer builder](https://derushadigital.com/wallcontrol/#builder)
+
+This repository hosts the interactive guides and printable kits for [Derusha Digital Designs' modular Wall Control hangers](https://github.com/aderusha/DDD-Printable-Wall-Control-System). The original CAD, STL contributions and model discussions live in that project.
+
+## Local preview
+
+Open [index.html](index.html) directly in a current browser. The guides, interactive models, ZIP kits, fonts and spacer builder live in this folder. No install, bundler, database or server code is required. Most individual STL links use GitHub. Kit-specific print copies are hosted here. The theme, saved parts and explicit panel choice stay in browser storage when available.
+
+The default panel is **vertical**. Use **Change** on the overview or switch the panel on any guide with a lock, in the builder or in the panel reference. The choice applies across the site. Older previews used a different browser preference. This version starts with vertical until the user explicitly selects horizontal. The library shortcut for the original 3×14 vertical spacer opens that size on the matching pattern and restores the previous choice when you leave.
+
+## Publish with GitHub Pages
+
+Push changes to `main` in [aderusha/wallcontrol](https://github.com/aderusha/wallcontrol). The [Pages workflow](.github/workflows/pages.yml) checks the browser code, geometry and print kits, then tests the staged site in Chrome under `/wallcontrol/`. Pull requests run the checks. A successful push or manual run on `main` deploys the verified artifact to [derushadigital.com/wallcontrol/](https://derushadigital.com/wallcontrol/). Check [workflow runs](https://github.com/aderusha/wallcontrol/actions/workflows/pages.yml) for results.
+
+Pages uses the GitHub Actions publishing source and inherits the account's custom domain. Keep all asset paths relative and the repository name `wallcontrol`. Only the public files go into the Pages artifact. The tools, this README, and repository configuration stay out of the deployment.
+
+The site uses a pinned snapshot of the models. Pushing to the CAD repository alone does not refresh the library. Regenerate and check the affected assets as described below before committing a new catalog revision.
+
+## Where to start
+
+* [Overview](https://derushadigital.com/wallcontrol/#home) shows the twin hook hanger on a panel. **Build this hanger** opens its print list. The four-piece screwdriver rack is a simpler first print for either panel pattern.
+* The [build guides](https://derushadigital.com/wallcontrol/#guides) cover **24 builds**. Search by tool, brand or part name, or choose the starter builds, hand tools, drivers and keys, power tools or storage category. Every kit contains the distinct STLs, quantities, assembly steps and project license. The belt clip, twin hook, shelf, calipers, hammer hook and DCF923 use panel-specific locks, giving **30 ZIPs**. Switching panels changes the preview, parts and download together.
+* [Parts library](https://derushadigital.com/wallcontrol/#parts) searches the published [558-file snapshot](https://github.com/aderusha/DDD-Printable-Wall-Control-System/tree/f3611c814ffaa56e9f5314e6b2552e7853f8d2ba). Drag a card to rotate it. Select its name or click the model for print dimensions, companion parts where known, and a link to GitHub. Filter by type, series and nominal size. Bookmark parts for later. For 11 parts the **Print STL** button uses the kit copy. Open the inspector for a description of the change and a separate download of the original. Find further [community models tagged dddwallcontrol](https://www.printables.com/search/models?q=tag%3Adddwallcontrol).
+* [Spacer builder](https://derushadigital.com/wallcontrol/#builder) generates a tabbed blank or a threaded spacer. The unthreaded part is identical on both panel patterns. Horizontal locks start at two rows. The matching stock lock pin is included locally. Ordinary flat sidepieces are linked by height.
+* [How it works](https://derushadigital.com/wallcontrol/#reference) covers printing, assembly, panel identification and dimensions. [Engineering notes](SYSTEM.md) record the SketchUp measurements, thread equation, deviations and fit tests.
+
+For a local HTTP preview, run `python -B -m http.server 8000 --bind 127.0.0.1` from this directory and open [localhost](http://127.0.0.1:8000/). Stop it with Ctrl+C.
+
+## Using the 3D views
+
+Drag or use arrow keys to rotate. Pinch, use the zoom buttons, press + or −, or scroll over a focused canvas to zoom. Shift-drag or drag with two fingers to pan. Home resets the view. On the full models, double-click also resets. Hover or focus a print-list entry to highlight those parts in the guide. Use **Exploded** and **Assembled** to animate the joint sequence, or switch instantly if the device requests reduced motion.
+
+All views use perspective. Each model has a fixed orbit pivot. The camera uses the model's initial angle and, for animated views, both end positions to establish a single framing. Rotating or moving parts never adjusts magnification. If a long part goes outside the view, zoom out. The animation shows how the pieces relate and does not simulate material deformation or installation forces.
+
+Use a browser with WebGL 2 and DecompressionStream for the full experience. If 3D is unavailable, rendered stills and a builder face diagram keep the print instructions and downloads usable.
+
+## Maintain the site
+
+`index.html`, `style.css` and `app.js` provide navigation and the UI. `library.js` and `library.css` handle search and part inspection. `builds.js` is shared between the browser and the packager. Classic scripts allow local previews from file URLs. The generated data files are `catalog.js`, `thread.js`, `assets/guide-models.js` and the numeric packets in `assets/guides/` and `assets/parts/`.
+
+`viewer.js` defines the perspective camera and spacer transforms. `assembly.js` draws rigid parts with WebGL 2, including the guides, builder and individual models. Cards share a WebGL context and load as they approach the viewport. Guide parts load on demand and share losslessly compressed geometry. The library meshes use compressed 16-bit display coordinates, with print dimensions calculated before quantization. This has no effect on the original STL files.
+
+Run these commands from the website folder. For the same checks as CI, use Node.js 24, Python 3.12 and Google Chrome. Install the Python test dependencies in a virtual environment with `python -m pip install -r tools/requirements-checks.txt`. The checks use the bundled print kits and do not require the model checkout. The asset generation scripts default to the neighboring `../GitHub/DDD-Printable-Wall-Control-System` checkout.
+
+| Task | Command | Dependencies |
+| --- | --- | --- |
+| Check geometry, STL encoding and guide assets | `node tools/check.mjs` | Current Node.js, tested on 24 |
+| Check ZIP contents, closed meshes and assembled fit | `python -B tools/check-fits.py` | Python 3, NumPy, Pillow, manifold3d 4.0 and Node.js |
+| Exercise the local site in Chrome | `python -B tools/check-site.py` | Python 3, Playwright and Chrome |
+| Check the live site against this checkout | `python -B tools/check-site.py --url https://derushadigital.com/wallcontrol/` | Same as local Chrome checks |
+| Rebuild the STL index, 30 kits, print copies and stock pin | `python -B tools/package-builds.py` | Same as fit checks, plus read access to GitHub |
+| Re-extract the matching thread | `python -B tools/extract-thread.py` | Python 3 and NumPy |
+| Rebuild animated assemblies | `python -B tools/guide-data.py` | Same as fit checks |
+| Rebuild all 3D library packets | `python -B tools/render-catalog.py --meshes` | Same as animated assemblies, plus GitHub access |
+| Rebuild library packets and fallback images | `python -B tools/render-catalog.py` | Same as library packets, plus Mitsuba 3.10 |
+| Render one guide | `python -B tools/render.py --only driver` | Same as fit checks, plus Mitsuba 3.10 |
+| Render the introduction and all guides | `python -B tools/render.py` | Same rendering tools, CUDA by default. Use `--variant llvm_ad_rgb` for an LLVM setup |
+
+To refresh the index, set the `DDD_REVISION` environment variable to the full published commit ID before running the packager. It verifies each source STL against that commit, accounting for Windows line endings, then generates the print copies listed in `kitRepairs`. A missing or different local file triggers a fetch of the exact published blob. See [guide fit notes](SYSTEM.md#guide-specific-fit-notes). Local-only models are excluded. To use another checkout, pass its path as the first argument to the packager, extractor, guide exporter or catalog renderer, or use `--repo` for `render.py`. **Rebuild library packets and images together whenever the catalog changes.** Their numbers follow the catalog order. Reserve `--resume` for an interrupted render of that same catalog. Run the checks again after rebuilding.
+
+For a new guide, add a descriptive entry in `builds.js`. Reference exact repository paths without the .stl extension. Each part entry specifies a path, print quantity and role. A lock entry specifies vertical locking height, pin count and optionally a different horizontal height. Supply horizontal sides when required. The renderer reads the guide list automatically. Use the standard rack layout or add the required placements in `tools/render.py`. Rebuild the kits first, then regenerate the guide manifest and all its mesh packets together. Re-render the affected guide IDs with `--only`. The filenames use the guide ID, optional `-h`, then optional `-parts`. Check real socket counts and mounting orientation on each part. Filenames alone can be ambiguous.
+
+## Geometry and verification
+
+`spacer.js` builds one closed surface in millimeters, from the plate, repeated thread surface, tab bands and beveled tabs. The mesh has no overlapping boxes. `viewer.js` draws the same vertices using WebGL 2 with a face diagram fallback. The STL writer computes outward unit normals and little-endian binary facets. No geometry leaves the browser.
+
+`tools/check.mjs` sweeps 689 valid input combinations, including identical plain shapes on both panel patterns. It checks nonzero triangle areas and signed volumes across the sweep. Seven representative STLs get additional checks for shared edges, winding, hole count and bounds. Reference volumes come from the published spacer meshes. A 3×14 shortcut in the parts library addresses the original file's shorter tabs and non-manifold seams. The checks also decode all library packets, compare 3D assembly quantities with each print list and verify fixed framing through a full turn.
+
+`tools/check-fits.py` also opens the actual ZIPs and tests mesh connections, overlaps and connector mates in mounted coordinates. These digital checks still need printer and panel testing. See [fit checks](SYSTEM.md#fit-checks-before-a-batch) before printing a large set.
+
+## Credits
+
+The original models, belt clip photo and DCF923 photo are from [Allen Derusha and contributors](https://github.com/aderusha/DDD-Printable-Wall-Control-System), distributed with the [MIT license](LICENSE). Allen supplied the [homepage workshop photo](assets/workshop-wall.png) separately. The site illustrations are renders of the models. Inter and Manrope are locally hosted Latin variable fonts from Fontsource 5.3.2 under their respective [Inter](assets/inter-OFL.txt) and [Manrope](assets/manrope-OFL.txt) SIL Open Font Licenses.
