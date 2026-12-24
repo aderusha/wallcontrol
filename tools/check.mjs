@@ -3,7 +3,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import assert from 'node:assert/strict';
 const root = new URL('../', import.meta.url);
-for (const name of ['thread','spacer','catalog','builds','assets/guide-models','assembly','viewer','products','systems','library']) {
+for (const name of ['thread','spacer','catalog','builds','builder-ui','assets/guide-models','assembly','viewer','products','systems','library']) {
   runInThisContext(readFileSync(new URL(name+'.js',root),'utf8'),{filename:name+'.js'});
 }
 const {DDD,catalog,builds,buildList,kitRepairs}=runInThisContext('({DDD,catalog,builds,buildList,kitRepairs})');
@@ -140,6 +140,25 @@ for (const build of builds) for(const hor of [false,true]) {
     const hero=hor?'hero-h':'hero';
     assert.deepEqual(scenes[hero].slice(1).map(actor=>actor[0]).sort(),bill,hero);
   }
+}
+// A Center replaces the two inner ends when joining bays. It stays out
+// of the single-bay kit count. All stock side families except straps have one.
+const {sideVariants,centerFile}=runInThisContext('({sideVariants,centerFile})');
+const sideFiles=catalog.filter(f=>/^Sidepieces\/.* (Left|Right|Center) *\.stl$/.test(f));
+for(const file of sideFiles){
+  const {left,center,right}=sideVariants(file);
+  assert.ok(left && right,file);
+  if(file.includes('/Strap_mounts/'))assert.equal(center,undefined);
+  else{
+    assert.ok(center && sideFiles.includes(center),file);
+    for(const sibling of [left,center,right])assert.equal(centerFile(sibling),center,file);
+  }
+}
+for(const build of builds)for(const hor of [false,true]){
+  const list=buildList(build,hor).map(p=>p.file);
+  if(!build.sides)continue;
+  const center=centerFile(list[0]);
+  assert.ok(center && center===centerFile(list[1]) && !list.includes(center),build.id);
 }
 const decode = runInThisContext('decodeGuide');
 const meshes = {};

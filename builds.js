@@ -294,6 +294,18 @@ const builds = [
       "Point the two open ends away from the wall. Fit the tabs into the arms and the solid back into the vertical sockets. Press on the opposite bracket.",
       "Mount the hanger four intervals across. Slide the handles in from the front and check that the two heads clear each other."
     ]
+  },
+  {
+    "id":"gridfinity-3x2", "title":"Gridfinity 3×2 locking shelf", "category":"Storage", "width":6,
+    "description":"Mount a six-cell Gridfinity frame three bins wide and two deep. Two pins secure the back to the panel.",
+    "sides":"Angle_brackets/2x4 Angle Bracket Flat", "lock":[2,2],
+    "parts":[["Centerpieces/Gridfinity/4x6 Gridfinity Frame 2x3",1,"Six-cell frame"]],
+    "steps":[
+      "Choose the locking spacer for your panel. The frame filename counts depth first. Its 2×3 grid gives you two rows of three cells.",
+      "Stand the locking spacer upright in the rear sockets of one bracket. Face the stepped bin recesses up and press the four tabs on one end of the frame into the arm. Fit the second bracket onto the opposite ends.",
+      "Seat the hooks six slot intervals apart. From below the frame, turn a lock pin into each outer hole in the lowest row with a ¼-inch square drive. Stop as soon as each tip engages the steel panel.",
+      "Check the shelf is seated, then lower your bins into the recesses. Allow space above the frame to lift the bins out."
+    ]
   }
 ];
 

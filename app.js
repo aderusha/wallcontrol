@@ -4,18 +4,19 @@ const all = (query, root = document) => Array.from(root.querySelectorAll(query))
 const main = $('#main');
 const repo = 'https://github.com/aderusha/DDD-Printable-Wall-Control-System';
 const esc = str => String(str).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const raw = file => 'https://raw.githubusercontent.com/aderusha/DDD-Printable-Wall-Control-System/'+revision+'/'+file.split('/').map(encodeURIComponent).join('/');
+const originalFile = file => raw(file,kitRepairs[file]?'f3611c814ffaa56e9f5314e6b2552e7853f8d2ba':revision);
+const raw = (file,ref=revision) => 'https://raw.githubusercontent.com/aderusha/DDD-Printable-Wall-Control-System/'+ref+'/'+file.split('/').map(encodeURIComponent).join('/');
 const filename = file => file.split('/').pop();
 const kitFile = file => kitRepairs[file] ? 'kits/printable/'+encodeURIComponent(filename(file)) : raw(file);
 function repairNote(file) {
   switch(kitRepairs[file]){
     case 'origin': {
-      const detail=file.includes('Box Wrench')?' It also removes one zero-area triangle.':
-        file.includes('Large Pliers Rack')?' It also removes five zero-area triangles.':'';
-      return 'The original sits several meters from the origin. The print copy moves it to the origin so slicers can find it.'+detail;
+      const detail=file.includes('Box Wrench')?' The repair also removes one zero-area triangle.':
+        file.includes('Large Pliers Rack')?' The repair also removes five zero-area triangles.':'';
+      return 'The original export sat several meters from the origin. The published STL now starts at the origin.'+detail;
     }
     case 'winding': return 'The mirrored left bracket had inward-facing triangles. The print copy reverses them without moving any vertices.';
-    case 'm12': return 'The original has 15 edges shared by four triangles each. The print copy cleans up these seams so each edge joins two triangles.';
+    case 'm12': return 'The original had 15 edges shared by four triangles each. The print copy cleans up these seams so each edge joins two triangles.';
     case 'irwin': return 'The print copy repairs 119 edges shared by too many triangles and removes six zero-area triangles.';
   }
 }
@@ -171,16 +172,18 @@ function setupFigure() {
   const el=$('.hero-visual');
   const scene=()=>horizontal?'hero-h':'hero';
   const viewer=assemblyView(el,scene(),true);
-  const stopSystems=startSystems();
+  const systems=startSystems();
   let clearCards=previewViews(main);
   selectChoice('model-view',v => {
     el.classList.toggle('whole',v==='whole');
     viewer?.show(scene(),v==='parts');
   });
-  $('#home-panel').onclick=()=>panelDialog(value=>{
+  const selectors=all('#home-panel,[data-system-panel]');
+  for(const button of selectors)button.onclick=()=>panelDialog(value=>{
     if (value===panel()) return;
     choosePanel(value);
-    $('#home-panel').innerHTML=homePanelLabel();
+    for(const el of selectors)el.innerHTML=homePanelLabel();
+    systems.update();
     for(const pose of ['exploded','assembled']) $('.diagram .'+pose).src='assets/'+pose+(horizontal?'-h':'')+'.webp';
     $('.leaders').innerHTML=leaders();
     viewer?.show(scene(),!el.classList.contains('whole'));
@@ -188,7 +191,7 @@ function setupFigure() {
     $('.starters .cards').outerHTML=cards(builds.slice(0,3));
     clearCards=previewViews(main);
   });
-  cleanup=()=>{stopSystems();clearCards();viewer?.dispose();};
+  cleanup=()=>{systems.dispose();clearCards();viewer?.dispose();};
 }
 const homePanelLabel=()=>`${icon(panel(),19)} ${horizontal?'Horizontal':'Vertical'} panel <span>Change</span>`;
 function leaders() {
@@ -297,6 +300,7 @@ function guides() {
   return 'Build guides';
 }
 function guide(b) {
+  const system=storageSystems.find(s=>s.id===b.id||s.guide===b.id);
   let exploded = false;
   const quick=b.layout==='quick';
   const connectors=b.parts.some(p=>p[2]==='Connector pins');
@@ -318,7 +322,7 @@ function guide(b) {
           `<p class="universal">${icon('check')} Fits vertical and horizontal panels</p>`}
         <div id="kit"></div>
         ${toolPanel(buildList(b,horizontal).map(p=>p.file))}
-        ${systemFor(b.id)?`<div class="system-sources">${link('#home/'+b.id,'How '+systemFor(b.id).name+' works')}${systemSources(systemFor(b.id))}</div>`:''}
+        ${system?`<div class="system-sources">${link('#home/'+system.id,'How '+system.name+' works')}${systemSources(system)}</div>`:''}
         <h2>Assembly</h2>
         <ol class="sequence">${b.steps.map(s=>'<li>'+s+'</li>').join('')}</ol>
         <p class="note">${icon('info')}<span>Print in millimeters at 100% in the supplied orientations. ${b.lock?'Use a ¼-inch square drive and stop once the pin engages. ':''}<a href="#reference/printing">Printing tips</a></span></p>
@@ -344,7 +348,8 @@ function guide(b) {
       <div class="bom">${parts.map(({file,role,quantity})=>`<a href="${kitFile(file)}" title="Download ${esc(filename(file))}" download>
         <strong>${quantity}×</strong><div><b>${role}</b><span>${esc(displayPart(filename(file).slice(0,-4)).replaceAll('_',' '))}</span></div>${icon('down')}</a>`).join('')}</div>
       <p class="hint">Each file is included once. Print the quantity shown for each part.${connectors?' The rectangular pins print separately so the centerpiece can sit flat on the bed without supports.':''}</p>
-      ${parts.filter(p=>p.repair).map(p=>`<p class="hint"><b>${p.role}</b> · ${repairNote(p.file)} <a download href="${raw(p.file)}">Download original STL</a></p>`).join('')}`;
+      ${parts.filter(p=>p.repair).map(p=>`<p class="hint"><b>${p.role}</b> · ${repairNote(p.file)} <a download href="${originalFile(p.file)}">Download pre-repair STL</a></p>`).join('')}
+      ${centerOption(parts.find(p=>p.file.startsWith('Sidepieces/'))?.file)}`;
     all('.bom a').forEach((row,i)=>{
       row.onpointerenter=row.onfocus=()=>view?.highlight(filename(parts[i].file));
       row.onpointerleave=row.onblur=()=>view?.highlight('');
@@ -411,7 +416,7 @@ function builder(preset) {
       ${builderView("spacer")}
     </div>
     <div class="extra">
-      <div><h2>Matching sidepieces</h2><p>For an upright spacer on its own, use one of each flat. For a rack or shelf, choose brackets with the reach your centerpiece needs.</p><div id="sides"></div></div>
+      <div><h2>Matching sidepieces</h2><p id="fit"></p><div id="sides"></div></div>
       <div><h2>Print &amp; install</h2><p id="install"></p>${link('#reference/measurements','Dimensions and thread profile')}</div>
     </div></section>`;
   const viewer = spacerViewer($('.viewport'));
@@ -450,13 +455,12 @@ function builder(preset) {
       const desc=config.locking ? (horizontal?'Horizontal holes sit between tab rows, so a lock needs at least two rows.':'Vertical holes align with the tab rows. One lock pin can secure the spacer.'):'No threaded holes. The panel choice only changes the width limit.';
       $('#feedback').innerHTML=`<p class="hint">${adjustment?' <strong>'+adjustment+'</strong> ':''}${desc}</p>`+
         (Math.max(dims.length,dims.rise)>220?'<p class="warning">Check the footprint against your print bed. Split long spans into separate bays instead of scaling down.</p>':'');
-      $('#sides').innerHTML=['Left','Right'].map(hand=>{
-        const part=next.height+'x0 Flat '+hand;
-        return `<a class="btn" download href="${raw('Sidepieces/Flats/'+part+'.stl')}">${icon('down',17)} ${part}</a>`;
-      }).join('')+link('#builder/side/'+next.height+'x0','Customize sidepieces');
+      $('#fit').textContent=`Use ${next.height}×0 flat sidepieces for this upright spacer. For a shelf or rack, match the bracket reach to the depth of the centerpiece.`;
+      showMatchingSides(next.height,0,link('#builder/side/'+next.height+'x0/'+next.width,'Customize sidepieces'));
     } catch(error) {
       $('#feedback').innerHTML=`<p class="warning">${esc(error.message)}</p>`;
       $('#download').disabled=true;
+      $('#fit').textContent='';
       $('#sides').textContent='Enter a valid size to see matching parts.';
       $('.view-panel').classList.add('invalid');
       $('#model-title').textContent='Last valid size';
@@ -513,13 +517,62 @@ function panelDialog(choose) {
   dialog.showModal();
 }
 
+function rowExample(){
+  const stage=$('.row-model'),status=$('[role=status]',stage);
+  const printButtons=all('[data-print]',stage.parentElement);
+  let view,closed=false,exploded=false;
+  function unavailable(){
+    stage.hidden=true;
+  }
+  stage.addEventListener('unavailable',unavailable);
+  selectChoice('row-model-view',v=>{
+    exploded=v==='parts';
+    view?.show('row',exploded);
+  });
+  const observer=new IntersectionObserver(async entries=>{
+    if(closed||!entries.some(e=>e.isIntersecting))return;
+    observer.disconnect();
+    try{
+      const kernel=await loadSolid();
+      if(closed)return;
+      const control=$('#tabThickness',stage.parentElement);
+      function render(){
+        const thickness=Number(control.value);
+        makerState.side.tabThickness=thickness;
+        const example=DDDParts.row(kernel,thickness);
+        for(const button of printButtons){
+          const d=example.prints[button.dataset.print];
+          button.title=d.name;
+          button.onpointerenter=button.onfocus=()=>view?.highlight(button.dataset.print);
+          button.onpointerleave=button.onblur=()=>view?.highlight('');
+          button.onclick=()=>downloadPart(d);
+          button.disabled=false;
+        }
+        status.hidden=true;
+        if(view)view.replace(example);
+        else view=assemblyView(stage,'row',exploded,async()=>example);
+        if(!view)unavailable();
+      }
+      control.oninput=render;
+      render();
+    }catch(error){
+      if(closed)return;
+      console.warn(error);
+      unavailable();
+      $('.row-prints',stage.parentElement).textContent='The row files could not load. Reload the page to try again.';
+    }
+  },{rootMargin:'300px'});
+  observer.observe(stage);
+  return ()=>{closed=true;observer.disconnect();view?.dispose();};
+}
+
 function reference(anchor) {
   const thread=DDD.thread;
   main.innerHTML=`<section class="wrap page reference">
     ${intro('How it works','A hanger starts with what you want to hold. Choose the centerpiece first, then match the sides to it.')}
     <div class="ref-layout">
       <div class="toc">
-      ${[['assembly','The three parts'],['names','Reading filenames'],['panels','Panel patterns'],['printing','Printing & assembly'],['measurements','Fit dimensions'],['sources','Design sources']].map(([id,title])=>`<a href="#reference/${id}">${title}</a>`).join('')}
+      ${[['assembly','The three parts'],['rows','Joining a row'],['names','Reading filenames'],['panels','Panel patterns'],['printing','Printing & assembly'],['measurements','Fit dimensions'],['sources','Design sources']].map(([id,title])=>`<a href="#reference/${id}">${title}</a>`).join('')}
       </div>
       <div class="prose">
         <section id="assembly">
@@ -535,12 +588,30 @@ function reference(anchor) {
           <p>A threaded lock pin keeps the hanger from lifting off the wall. A locking spacer offers several positions so you can pick a hole you can reach.</p>
           ${link('#build/double','Build the twin hook hanger')}
         </section>
+        <section id="rows">
+          <h2>Joining a row</h2>
+          <p>Keep one Left and one Right at the outer ends. Where two hangers meet, use a single <b>Center</b> sidepiece. Its sockets accept tabs from both sides. A row of three hangers needs two Centers.</p>
+          <div class="model-stage blueprint row-model">
+            ${assemblyTools()}
+            <div class="model-frame"><span role="status">Loading the two racks…</span>${orbitCanvas}</div>
+            ${modelSwitch(false,'row-model-view')}
+          </div>
+          <h3>Two screwdriver racks · 20 drivers</h3>
+          <p>Both racks use 2×2 L brackets. Press one rack and back spacer into each face of the Center, then fit the outer brackets. Each rack spans four slot intervals. The Center adds one, so the outer hooks sit <b>4 + 1 + 4 = 9 intervals apart</b>.</p>
+          <p>Print seven pieces from five files. The plain backs fit either panel pattern.</p>
+          ${tabControl()}
+          <div class="row-prints" role="group" aria-label="Two-rack print list">
+            ${[['left','1× Left'],['center','1× Center'],['right','1× Right'],['rack','2× Rack'],['back','2× Back spacer']].map(([key,label])=>
+              `<button class="btn" data-print="${key}" disabled>${icon('down',17)} ${label} STL</button>`).join('')}
+          </div>
+          ${link('#builder/drivers','Size your own screwdriver rack')}
+        </section>
         <section id="names">
           <h2>Reading filenames</h2>
           <p>Each number counts nominal one-inch units. The second number means something different on each part.</p>
           <div class="names"><div><span>Sidepiece</span><b>2×2 L Bracket</b>2 high × 2 out</div><div><span>Centerpiece</span><b>2×4 Spacer</b>2 high × 4 across</div></div>
           <p>A 2×4 screwdriver rack sits across the arms of two 2×2 brackets. The 2 becomes its depth. Keep the tall row of holes at the back and the low row at the front. Hook the brackets into columns 1 and 5, four intervals apart. A 2×4 back spacer stands upright between them.</p>
-          <p>For a vertical stack, add the heights. A 2×3 rail over a 1×3 spacer needs 3×0 flats. Both centerpieces have the same width. A center sidepiece can join two adjacent bays.</p>
+          <p>For a vertical stack, add the heights. A 2×3 rail over a 1×3 spacer needs 3×0 flats. Both centerpieces have the same width. Use a <a href="#reference/rows">Center sidepiece</a> to join adjacent bays.</p>
         </section>
         <section id="panels">
           <h2>Which panel do I have?</h2>
@@ -566,7 +637,8 @@ function reference(anchor) {
           <p>For a standard tabbed spacer, H is height and W is width in grid units. Measure X from the left tab tip and Y from the bottom edge in the flat print layout. All values below are in millimeters.</p>
           <dl>${[
             ['Plate width','25.4 × W − 2.4'],['Width over tabs','25.4 × W + 5.4'],['Plate height','25.4 × H − 0.2'],['Thickness','6.15'],
-            ['Tab projection × length × thickness','3.9 × 9.8 × 3.8 with 0.5 bevel'],
+            ['Sidepiece wall tab','2.2 standard · 1.5 to 2.5 in the builder'],
+            ['Centerpiece tab projection × length × thickness','3.9 × 9.8 × 3.8 with 0.5 bevel'],
             ['Sidepiece socket','4 deep × 10 long × 4 wide'],['Separate connector','7.9 across × 9.9 long × 3.9 thick'],
             ['First thread center','X = 15.3, Y = 12.6 vertical or 25.3 horizontal'],['Grid spacing','25.4 in X and Y'],['Lock rows','H vertical or H − 1 horizontal']
           ].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
@@ -593,7 +665,8 @@ function reference(anchor) {
   show();
   selectChoice('model-view',v=>{exploded=v==='parts';show();});
   onPanel(show);
-  cleanup=()=>view?.dispose();
+  const stopRow=rowExample();
+  cleanup=()=>{view?.dispose();stopRow();};
   if (anchor) document.getElementById(anchor)?.scrollIntoView({block:'start'});
   return 'How it works';
 }

@@ -3,6 +3,7 @@
 // On horizontal centerpieces Y starts at the front, Z is up in use.
 const DDDParts=(()=>{
   const P=25.4;
+  const wallTab={min:1.5,standard:2.2,max:2.5};
   const round=n=>Math.round(n*10000)/10000;
   const range=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
   const arc=(x,y,r,start,end,n)=>range(n+1,i=>{
@@ -133,7 +134,8 @@ const DDDParts=(()=>{
       return {...d,tabs:reach*2};
     }
     function side(){
-      const {style,hand,height}=c;
+      const {style,hand,height,tabThickness=wallTab.standard}=c;
+      number(tabThickness,wallTab.min,wallTab.max,'Wall tab thickness');
       check(['flat','l','angle','square'].includes(style),'Choose a sidepiece profile.');
       check(['left','right','center'].includes(hand),'Choose a side.');
       number(height,['angle','square'].includes(style)?2:1,8,'Height',true);
@@ -159,7 +161,9 @@ const DDDParts=(()=>{
       for(let i=0;i<Math.ceil(height/2);i++){
         const remaining=height-i*2;
         const path=bladeProfiles[i===0?(remaining===1?'single':'top'):(remaining===1?'last':'lower')];
-        add(prism(path.map(([x,y])=>[x,round(y+H-2*P*i)]),2.2));
+        // Only the steel-slot tab changes in print Z. Keep the bed face
+        // fixed at zero so the sockets, tab pitch and upright stay put.
+        add(prism(path.map(([x,y])=>[x,round(y+H-2*P*i)]),tabThickness));
       }
       for(let i=0;i<height;i++)socket(14.35,12.6+i*P,4,10);
       let sockets=height;
@@ -207,8 +211,9 @@ const DDDParts=(()=>{
       }
       const size=height+'x'+reach;
       const title=size+' '+({flat:'flat',l:'L bracket',angle:'angle bracket',square:'square bracket'}[style]);
-      return {size,title,reach,height,hand,sockets:sockets*(center?2:1),catches:Math.ceil(height/2),
-        name:title+(lip?' hook':'')+(inverted?' inverted':'')+' '+hand+'.stl'};
+      const suffix=tabThickness===wallTab.standard?'':' - '+tabThickness.toFixed(1)+'mm wall tabs';
+      return {size,title,reach,height,hand,tabThickness,sockets:sockets*(center?2:1),catches:Math.ceil(height/2),
+        name:title+(lip?' hook':'')+(inverted?' inverted':'')+' '+hand+suffix+'.stl'};
     }
 
     try{
@@ -229,5 +234,42 @@ const DDDParts=(()=>{
       for(const s of objects.reverse())s.delete();
     }
   }
-  return {make,layout};
+  // Two four-interval screwdriver bays share the double-sided Center.
+  // Keep the print coordinates intact for downloads. In the scene X goes
+  // across the panel, Y points up and Z points out toward the user.
+  function row(kernel,tabThickness=wallTab.standard){
+    const width=4,height=2,reach=2;
+    const shape={kind:'side',height,reach,style:'l',tip:'flat',inverted:false,tabThickness};
+    const gap=width*P-wallTab.standard, pitch=(width+1)*P;
+    const end=16.35+reach*P, top=height*P-.2;
+    const prints={
+      left:make(kernel,{...shape,hand:'left'}),
+      center:make(kernel,{...shape,hand:'center'}),
+      right:make(kernel,{...shape,hand:'right'}),
+      rack:make(kernel,{kind:'drivers',count:10,small:6,large:10,keepout:5,rows:2,width,reach}),
+      back:{vertices:DDD.mesh({height,width,locking:false,panel:'vertical'}),name:'2x4 plain spacer.stl'}
+    };
+    const orient=({vertices},project)=>{
+      const out=new Float32Array(vertices.length);
+      for(let i=0;i<vertices.length;i+=3)out.set(project(vertices[i],vertices[i+1],vertices[i+2]),i);
+      return out;
+    };
+    const faceRight=(x,y,z)=>[-z,y,x];
+    const parts={
+      left:orient(prints.left,faceRight),center:orient(prints.center,faceRight),
+      right:orient(prints.right,(x,y,z)=>[z,y,end-x]),
+      rack:orient(prints.rack,(x,y,z)=>[x-3.8,top-6.25+z,end-.1-y]),
+      back:orient(prints.back,(x,y,z)=>[x-3.8,top-y,16.25-z])
+    };
+    const actors=[
+      ['left','blue',[0,0,0],[-44,0,0]],
+      ['center','blue',[pitch,0,0],[0,0,0]],
+      ['right','blue',[pitch+gap,0,0],[44,0,0]]
+    ];
+    for(const [x,dx] of [[0,-22],[pitch,22]]){
+      actors.push(['rack','white',[x,0,0],[dx,46,10]],['back','white',[x,0,0],[dx,-30,-14]]);
+    }
+    return {prints,parts,angles:[-18,29],scenes:{row:actors}};
+  }
+  return {make,layout,row,wallTab};
 })();

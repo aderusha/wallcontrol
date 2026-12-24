@@ -23,7 +23,7 @@ repo = (
     if len(sys.argv) > 1
     else web.parent / "GitHub" / "DDD-Printable-Wall-Control-System"
 )
-revision = os.getenv("DDD_REVISION", "f3611c814ffaa56e9f5314e6b2552e7853f8d2ba")
+revision = os.getenv("DDD_REVISION", "187707a1135e618aefd171b5df4d11d349511ceb")
 url = (
     "https://api.github.com/repos/aderusha/DDD-Printable-Wall-Control-System/git/trees/"
 )
@@ -95,7 +95,10 @@ for guide in json.loads(guides):
         data = read_source(q["file"])
         if q.get("repair"):
             method = q["repair"]
-            data = printable_copy(data, method)
+            # The published STLs now contain these fixes. Apply them only
+            # when reproducing the earlier snapshot from the archived exports.
+            if revision == "f3611c814ffaa56e9f5314e6b2552e7853f8d2ba":
+                data = printable_copy(data, method)
             (corrected / name).write_bytes(data)
             note = {"origin": "moved to the origin for slicing",
                     "winding": "corrected face direction"}.get(method, "cleaned mesh seams")

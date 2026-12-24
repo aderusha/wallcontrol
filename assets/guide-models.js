@@ -71,7 +71,12 @@ const guideModels = {
   "4x4 Spacer blank.stl": 67,
   "4x4 Large Pliers Rack.stl": 68,
   "2x4 Spacer blank.stl": 69,
-  "2x4 2x 42.5mm U hooks.stl": 70
+  "2x4 2x 42.5mm U hooks.stl": 70,
+  "2x4 Angle Bracket Flat Left.stl": 71,
+  "2x4 Angle Bracket Flat Right.stl": 72,
+  "2x6 Locking Spacer.stl": 73,
+  "4x6 Gridfinity Frame 2x3.stl": 74,
+  "2x6 Locking Spacer for horizontal Wall Control.stl": 75
  },
  "scenes": {
   "hero": [
@@ -2415,6 +2420,178 @@ const guideModels = {
      9.0
     ]
    ]
+  ],
+  "gridfinity-3x2": [
+   [
+    "2x4 Angle Bracket Flat Left.stl",
+    "blue",
+    [
+     -81.85,
+     28.599998,
+     48.974998
+    ],
+    [
+     -34.0,
+     0.0,
+     0.0
+    ]
+   ],
+   [
+    "2x4 Angle Bracket Flat Right.stl",
+    "blue",
+    [
+     81.85,
+     28.599998,
+     48.974998
+    ],
+    [
+     34.0,
+     0.0,
+     0.0
+    ]
+   ],
+   [
+    "2x6 Locking Spacer.stl",
+    "white",
+    [
+     0.0,
+     25.299999,
+     3.175
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   [
+    "8mm Lock Pin.stl",
+    "blue",
+    [
+     -63.6,
+     12.6,
+     1.435
+    ],
+    [
+     0.0,
+     0.0,
+     36.0
+    ]
+   ],
+   [
+    "8mm Lock Pin.stl",
+    "blue",
+    [
+     63.4,
+     12.6,
+     1.435
+    ],
+    [
+     0.0,
+     0.0,
+     36.0
+    ]
+   ],
+   [
+    "4x6 Gridfinity Frame 2x3.stl",
+    "white",
+    [
+     0.0,
+     49.75,
+     57.150082
+    ],
+    [
+     0.0,
+     68.0,
+     9.0
+    ]
+   ]
+  ],
+  "gridfinity-3x2-h": [
+   [
+    "2x4 Angle Bracket Flat Left.stl",
+    "blue",
+    [
+     -81.85,
+     28.599998,
+     48.974998
+    ],
+    [
+     -34.0,
+     0.0,
+     0.0
+    ]
+   ],
+   [
+    "2x4 Angle Bracket Flat Right.stl",
+    "blue",
+    [
+     81.85,
+     28.599998,
+     48.974998
+    ],
+    [
+     34.0,
+     0.0,
+     0.0
+    ]
+   ],
+   [
+    "2x6 Locking Spacer for horizontal Wall Control.stl",
+    "white",
+    [
+     0.0,
+     25.299999,
+     3.175
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   [
+    "8mm Lock Pin.stl",
+    "blue",
+    [
+     -63.6,
+     25.3,
+     1.435
+    ],
+    [
+     0.0,
+     0.0,
+     36.0
+    ]
+   ],
+   [
+    "8mm Lock Pin.stl",
+    "blue",
+    [
+     63.4,
+     25.3,
+     1.435
+    ],
+    [
+     0.0,
+     0.0,
+     36.0
+    ]
+   ],
+   [
+    "4x6 Gridfinity Frame 2x3.stl",
+    "white",
+    [
+     0.0,
+     49.75,
+     57.150082
+    ],
+    [
+     0.0,
+     68.0,
+     9.0
+    ]
+   ]
   ]
  },
  "views": {
@@ -2537,6 +2714,14 @@ const guideModels = {
   "dual": [
    -32,
    33
+  ],
+  "gridfinity-3x2": [
+   -32,
+   23
+  ],
+  "gridfinity-3x2-h": [
+   -32,
+   23
   ]
  }
 };

@@ -262,6 +262,8 @@ function assemblyView(container,initialScene,initialExploded,loadPart,dynamic=fa
       x=dx*smooth(time,hero ? .75 : (part.hasLock ? .34 : 0),hero ? 1 : .73);
       z=dz*release;
     } else if (part.color===.5) {
+      // Free both sets of tabs from the shared Center before lifting.
+      if(scene==='row') x=dx*smooth(time,0,.73);
       const pinned=part.file.includes('clip-on')||scene.startsWith('calipers');
       const lift=smooth(time,pinned ? .8 : .48,1);
       y=dy*lift;

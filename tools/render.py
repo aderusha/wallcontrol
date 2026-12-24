@@ -389,7 +389,10 @@ def recipe(build, e, horizontal):
     top = h * 25.4 - 4.55  # top horizontal socket center
     # Several racks have a full nominal span, or a lip 0.1 mm wider at each end.
     extra = 0.1 if layout in ("caliper", "pinned") or build["id"] in ("ratchet", "irwin") else 0
-    sides(w, h, depth, kind=kind, gap=extra + 23 * e)
+    # Give the deep six-cell frame enough separation to expose the lock
+    # holes and both drives when seen from above.
+    six_cell = build["id"] == "gridfinity-3x2"
+    sides(w, h, depth, kind=kind, gap=extra + (34 if six_cell else 23) * e)
     if build.get("lock"):
         back(w, h, True, horiz=horizontal)
         # Keep the drive accessible from the front, under the cradle.
@@ -418,7 +421,7 @@ def recipe(build, e, horizontal):
     else:
         # The rack prints underside down. Align the actual 1.9 mm tab center
         # with the upper row, allowing a free rear socket for T-handles.
-        base = top - 1.9 + 29 * e
+        base = top - 1.9 + (68 if six_cell else 29) * e
         rear = 6.45 + build.get("offset", 0) * 25.4 + 9 * e
         add("white", np.stack([x, base + z, rear + y.max() - y], -1))
         if layout == "tray":
@@ -448,7 +451,7 @@ def guides():
         draw.locking = bool(build.get("lock"))
         draw.elevation = {"quick": 18, "pinned": 27, "tile": 17,
                           "caliper": 24, "tray": 35}.get(build.get("layout"), 33)
-        if build["id"] in ("double", "clips", "battery", "shelf"):
+        if build["id"] in ("double", "clips", "battery", "shelf", "gridfinity-3x2"):
             draw.elevation = 23
         return draw
 

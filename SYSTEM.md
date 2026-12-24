@@ -12,7 +12,7 @@ Match each tab with a rectangular socket. If both sides have sockets, bridge the
 
 ## What to measure on the panel
 
-The slots stay vertical on both patterns. On a **vertical** panel, the round holes line up with the middle of a slot. On a **horizontal** panel, they line up with its ends. Compare the holes with the slot beside them, especially on a partial panel. This changes the locking spacer and any locking retainer. Plain spacers and ordinary left/right sidepieces work with either.
+The slots stay vertical on both patterns. On a **vertical** panel, the round holes line up with the middle of a slot. On a **horizontal** panel, they line up with its ends. Compare the holes with the slot beside them, especially on a partial panel. This changes the locking spacer and any locking retainer. Plain spacers and ordinary Left, Center and Right sidepieces work with either.
 
 The local Wall Control Panel Model STL represents a 406.4 × 812.8 × 1.5875 sheet, 2.2 × 25.4 slots on 25.4 horizontal and 50.8 vertical centers, and Ø6.35 holes on a 25.4 grid. These are CAD values. Coating and real panel tolerances can affect fit.
 
@@ -70,6 +70,10 @@ The uninterrupted turns in `Accessories/Locking Screw thread model.stl` and `Acc
 
 The [sidepiece builder](index.html#builder/side) uses a drawing with the wall at X = 10 mm, Y up, and the socket face on the print bed. The upright is H × 25.4 − 0.2 mm high. Measure from the bottom of the upright, excluding the catch tip. The four blade sections are taken from the flat 1×0 through 4×0 SketchUp exports. The single-row and bottom odd-height stations have a 0.1 mm difference at the root. The top catch is followed by one lower catch every 50.8 mm. The other hand mirrors the XY outline, keeping the catches on the bed.
 
+**Wall tab thickness** is the extrusion of each wall catch from the bed at Z = 0. The standard is 2.2 mm. The generators offer 1.5–2.5 mm in 0.1 mm steps. The control leaves the hook outline, upright, arm sockets, slot pitch and centerpiece tabs unchanged. For a tight painted slot, try a single sidepiece one step thinner before printing a row. Check the actual printed thickness with calipers. Slicer layer heights can round a nominal thickness to the nearest available layer.
+
+For a [connected row](index.html#reference/rows), keep the two outer ends and put one **Center** between each adjacent pair of bays. For standard generated sides, add the spans and one extra interval per joint. Two 2×4 backs have their outer hooks nine intervals apart (228.6 mm). The example uses two 2×4 racks, two plain backs and three 2×2 L brackets. The Center has four sockets per face. The original L-bracket Midmount variants are a special case with a 13.7 mm Center. The six strap-mount pairs have no matching Center in this catalog.
+
 | Feature | Dimensions in mm |
 | --- | --- |
 | Wall sockets | Center X = 14.35, Y = 12.6 + 25.4 × row, starting at row 0 |
@@ -86,7 +90,7 @@ The [screwdriver rack](index.html#builder/drivers) uses a flat plate and through
 
 ### Generator checks
 
-The browser uses the same triangle coordinates for preview and binary STL output. The preview applies a rigid rotation to show the part in use. The generator checks include edge pairing, tab engagement, interference and hole spacing. The full sidepiece sweep covers 1,800 configurations. The first comparison against five original STL exports used the 1×0 left flat, 7×0 center flat, 2×2 flat-ended L and angle left brackets and the 2×2 30 mm U-hook. After aligning their bounding boxes, the volume in one mesh but not the other was under 0.005% of the reference volume in each case. This comparison applies only to those five examples.
+The browser uses the same triangle coordinates for preview and binary STL output. The preview applies a rigid rotation to show the part in use. The generator checks include edge pairing, tab engagement, interference and hole spacing. The full sidepiece sweep covers 1,800 standard configurations. Extra checks read the exported Z range for all eleven wall tab sizes across the three hands and four profiles. The connected row is tested for interference and tab engagement at 1.5, 2.2 and 2.5 mm. The first comparison against five original STL exports used the 1×0 left flat, 7×0 center flat, 2×2 flat-ended L and angle left brackets and the 2×2 30 mm U-hook. After aligning their bounding boxes, the volume in one mesh but not the other was under 0.005% of the reference volume in each case. This comparison applies only to those five examples.
 
 Eleven sample generator outputs sliced in PrusaSlicer 2.9.7 at 0.2 mm layer height with four Classic perimeters and supports off. Physical fit, sag and load capacity still need testing, especially on long arms and wide shelves.
 
@@ -102,6 +106,7 @@ These recipes use the sockets in the printable files. Check the actual model whe
 | [Wera T-handles](index.html#build/tkeys) | Fit the two rows of rack tabs in the outer sockets of the three-unit arms. Leave one interval clear at the back for handle clearance. |
 | [Lift-out caddy](index.html#build/bench) | Only the shallow locating tray attaches to the arms. The eight-pocket block rests inside the tray. |
 | [Belt clip rail](index.html#build/clips) | The horizontal kit needs a second row in its lock. It uses 4×0 flats in place of the vertical kit's 3×0 flats. Both kits use four loose connectors. |
+| [Gridfinity locking shelf](index.html#build/gridfinity-3x2) | The 4×6 frame is four Wall Control units deep and spans six intervals. Its 2×3 suffix means two rows of three cells. Use 2×4 angle brackets and the 2×6 locking spacer for the selected panel. Seat two pins below the frame. |
 | [Quickhook](index.html#build/quickhook) | This two-piece assembly uses the standard press-fit retainer with the medium 2-inch hook. It occupies a single slot. |
 
 The caliper, Knipex, Irwin and M12 ratchet models have a full nominal width or an extra lip. Their guide assemblies allow another 0.1 mm per side to clear it. The display uses rigid parts in the supplied scale. It does not stretch the back spacer or change its tabs.
@@ -110,7 +115,9 @@ The homepage uses a cropped panel. In the 2×1 hook bracket the gap for the stee
 
 ### Printable copies and verification
 
-The library inspector offers a separate **original STL** wherever a kit uses a print copy. The kit buttons, print lists and ZIPs all refer to the same printable files. The original CAD and exports are unchanged.
+The 11 print copies below are also the [published STLs](https://github.com/aderusha/DDD-Printable-Wall-Control-System/commit/44a1581dada2be1e28ea97058f10e8ddd4829adb). The library inspector links to the archived pre-repair exports. The kit buttons, print lists and ZIPs use the same printable files. The SketchUp sources are unchanged.
+
+A [second update](https://github.com/aderusha/DDD-Printable-Wall-Control-System/commit/187707a1135e618aefd171b5df4d11d349511ceb) moved another 55 distant exports to the origin with translation alone. It preserves their triangles, including the eight non-manifold edges and shorter tabs of the 3×14 vertical locking spacer. For the standard tab length and a closed mesh, use the [3×14 builder preset](index.html#builder/3x14).
 
 The seven displaced exports produced no layers in the original PrusaSlicer CLI check. The X values below are the leftmost coordinates in the source STL, in millimeters. Each print copy moves the minimum corner to the origin without rotating or scaling the part. It retriangulates collinear faces at 0.00001 mm tolerance.
 
@@ -132,7 +139,7 @@ Each edge now has exactly two triangles meeting in opposite directions. The larg
 
 The mesh conversion checks that simplification changes the bounding box by at most 0.0001 mm and the volume by less than 0.01 mm³. All 66 distinct kit STLs passed the PrusaSlicer 2.9.7 manifold check and produced G-code at 0.2 mm layer height, four Classic perimeters and supports off. The top layers agreed with the part heights within one layer.
 
-The fit test checks 30 assembled kits using the full STL geometry. It tests for a connected set of parts with less than 0.15 mm between neighbors, two mates per loose connector and under 0.05 mm³ intersection per pair to accommodate export rounding. The largest observed overlap was 0.0383 mm³. This test cannot establish load capacity or real-world friction.
+The fit test checks 32 assembled kits using the full STL geometry. It tests for a connected set of parts with less than 0.15 mm between neighbors, two mates per loose connector and under 0.05 mm³ intersection per pair to accommodate export rounding. The largest observed overlap was 0.0383 mm³. This test cannot establish load capacity or real-world friction.
 
 ## Printing and fit
 

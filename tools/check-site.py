@@ -69,6 +69,12 @@ def exercise(page, url, root):
         page.click('#kit .primary')
     assert kit.value.path().read_bytes() == (root / 'kits/double.zip').read_bytes()
 
+    assert 'Center' in page.inner_text('#kit .row-extra a[download]')
+    visit('build/calipers', '#kit .row-extra')
+    assert '2x1%20L%20Bracket%20Flat%20Center' in page.get_attribute('.row-extra a[download]', 'href')
+    page.click('#panel [data-choice=horizontal]')
+    assert '3x2%20Angle%20Bracket%20Flat%20Center' in page.get_attribute('.row-extra a[download]', 'href')
+    page.click('#panel [data-choice=vertical]')
     visit('guides', '.preview.interactive')
     builds = page.locator('#guides .card').count()
     assert builds == len(list((root / 'kits').glob('*.zip'))) - len(list((root / 'kits').glob('*-h.zip')))
@@ -98,10 +104,41 @@ def exercise(page, url, root):
     page.wait_for_selector('.inspect .interactive')
     assert page.locator('.inspect .tool-products a').count() == 3
     page.keyboard.press('Escape')
+    page.fill('[aria-label="Search parts"]', '2x2 L bracket flat middle')
+    page.locator('.part-label button').first.click()
+    page.wait_for_selector('.inspect .interactive')
+    assert 'Center' in page.inner_text('#inspection-title')
+    assert page.locator('.part-info [data-match]').count() == 2
+    page.locator('.part-info [data-match]').first.click()
+    page.wait_for_selector('.inspect .row-extra')
+    assert 'Left' in page.inner_text('#inspection-title')
+    page.click('.inspect .row-extra [data-match]')
+    page.wait_for_selector('.inspect .interactive')
+    assert 'Center' in page.inner_text('#inspection-title')
+    page.keyboard.press('Escape')
     for name, count in [('gridfinity', 22), ('honeycomb', 3)]:
         visit('home/' + name, f'#{name} .model-stage.interactive')
-        page.click(f'#{name}-model-view [data-choice=parts]')
-        assert page.get_attribute(f'#{name} .part-still img', 'src') == f'assets/{name}-parts.webp'
+        scene = 'gridfinity-3x2' if name == 'gridfinity' else name
+        for pose, suffix in [('whole', ''), ('parts', '-parts')]:
+            page.click(f'#{name}-model-view [data-choice={pose}]')
+            assert page.get_attribute(f'#{name} .part-still img', 'src') == f'assets/{scene}{suffix}.webp'
+        if name == 'gridfinity':
+            page.click('[data-system-panel]')
+            page.click('[data-panel=horizontal]')
+            page.wait_for_selector('#gridfinity .interactive')
+            assert 'Horizontal' in page.inner_text('#home-panel')
+            assert page.get_attribute('#gridfinity .part-still img', 'src') == 'assets/gridfinity-3x2-h-parts.webp'
+            page.click('#gridfinity .primary')
+            page.wait_for_selector('#kit .row-extra')
+            assert '4x6 Gridfinity Frame 2x3' in page.inner_text('.bom')
+            assert '2x6 Locking Spacer for horizontal' in page.inner_text('.bom')
+            assert page.get_attribute('#kit .primary', 'href') == 'kits/gridfinity-3x2-h.zip'
+            assert '2x4%20Angle%20Bracket%20Flat%20Center' in page.get_attribute('.row-extra a[download]', 'href')
+            page.click('#panel [data-choice=vertical]')
+            assert page.get_attribute('#kit .primary', 'href') == 'kits/gridfinity-3x2.zip'
+            assert '2x6 Locking Spacer for horizontal' not in page.inner_text('.bom')
+            page.click('a[href="#home/gridfinity"]')
+            page.wait_for_selector('#gridfinity .interactive')
         page.click(f'#{name} a[href="#parts/{name}"]')
         page.wait_for_selector('.part-card')
         assert page.locator('.part-card').count() == count
@@ -113,6 +150,8 @@ def exercise(page, url, root):
 
     visit('builder', '.viewport.interactive')
     assert page.get_attribute('#panel [data-choice=vertical]', 'aria-pressed') == 'true'
+    assert page.locator('#sides a[download]').count() == 3
+    assert '2x0%20Flat%20Center.stl' in page.get_attribute('#sides a[download]:nth-child(2)', 'href')
     with page.expect_download() as generated:
         page.click('#download')
     data = generated.value.path().read_bytes()
@@ -125,16 +164,31 @@ def exercise(page, url, root):
         binary = result.value.path().read_bytes()
         assert len(binary) == 84 + int.from_bytes(binary[80:84], 'little') * 50 > 84
 
+    assert page.input_value('#tabThickness') == '2.2'
+    assert page.locator('#tabThickness option').count() == 11
+    page.select_option('#tabThickness', '1.5')
+    download_part('[data-generate=center]', '2x0 flat center - 1.5mm wall tabs')
     visit('builder/side', '.viewport.interactive')
+    assert page.input_value('#tabThickness') == '1.5'
     page.click('#style [data-choice=l]')
     page.check('#inverted')
     page.click('#tip [data-choice=hook]')
-    download_part('#download', 'hook inverted left')
-    download_part('#opposite', 'hook inverted right')
+    for hand in ('left', 'center', 'right'):
+        download_part(f'[data-hand={hand}]', f'hook inverted {hand} - 1.5mm wall tabs')
+    page.select_option('#tabThickness', '2.5')
+    assert '2.5 mm' in page.inner_text('#stats')
+    download_part('[data-hand=right]', 'right - 2.5mm wall tabs')
+    page.select_option('#tabThickness', '2.2')
     page.click('#style [data-choice=flat]')
     page.click('#hand [data-choice=center]')
-    assert not page.is_visible('#opposite')
-    download_part('#download', '2x0 flat center')
+    assert '27.6' in page.inner_text('#stats')
+    assert page.locator('[data-hand]:enabled').count() == 3
+    download_part('[data-hand=center]', '2x0 flat center')
+    page.fill('#height', '9')
+    page.wait_for_selector('#feedback .warning')
+    assert page.locator('[data-hand]:enabled').count() == 0
+    page.fill('#height', '2')
+    page.wait_for_selector('[data-hand=center]:enabled')
     visit('builder/hook', '.viewport.interactive')
     page.fill('#diameter', '38.1')
     page.fill('#depth', '10')
@@ -143,6 +197,9 @@ def exercise(page, url, root):
     page.fill('#depth', '55')
     page.check('#lip')
     download_part('#download', '38.1mm depth 55mm catch')
+    assert '2x3%20L%20Bracket%20Flat%20Center.stl' in page.get_attribute('#sides a[download]:nth-child(2)', 'href')
+    page.select_option('#tabThickness', '2.1')
+    download_part('[data-generate=left]', '2x3 L bracket left - 2.1mm wall tabs')
     page.click('#sides a[href^="#builder/side/"]')
     page.wait_for_selector('#style')
     assert page.input_value('#reach') == '3'
@@ -151,14 +208,31 @@ def exercise(page, url, root):
     page.select_option('#rows', '1')
     page.fill('#keepout', '6')
     download_part('#download', '7 drivers')
+    assert page.input_value('#tabThickness') == '2.1'
+    download_part('[data-generate=center]', 'center - 2.1mm wall tabs')
+    page.select_option('#tabThickness', '2.2')
+    assert page.locator('#sides a[download]').count() == 3
+    page.select_option('#reach', '5')
+    for hand in ('left', 'center', 'right'):
+        download_part(f'#sides [data-generate={hand}]', '2x5 L bracket ' + hand)
     page.click('#sides a[href^="#builder/back/"]')
     page.wait_for_selector('#panel')
     assert page.input_value('#width') == '6'
 
+    page.click('#sides a[href="#reference/rows"]')
+    page.wait_for_selector('#rows .model-stage.interactive')
+    for state in ('parts', 'whole'):
+        page.click(f'#row-model-view [data-choice={state}]')
+        assert page.get_attribute(f'#row-model-view [data-choice={state}]', 'aria-pressed') == 'true'
+    assert page.locator('#rows [data-print]:enabled').count() == 5
+    page.select_option('#tabThickness', '1.8')
+    download_part('[data-print=center]', '2x2 L bracket center - 1.8mm wall tabs')
+    download_part('[data-print=rack]', '10 drivers')
+    download_part('[data-print=back]', '2x4 plain spacer')
     page.set_viewport_size({'width': 390, 'height': 844})
     for name in ['side', 'hook', 'drivers']:
         visit('builder/' + name, '.viewport.interactive')
-        assert page.is_enabled('#download')
+        assert page.is_enabled('[data-hand=center]' if name == 'side' else '#download')
     visit('home/honeycomb', '#honeycomb .model-stage.interactive')
     page.click('#honeycomb a[href="#parts/honeycomb"]')
     page.wait_for_selector('#group')

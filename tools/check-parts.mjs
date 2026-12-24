@@ -40,6 +40,20 @@ function check(c){
     }
   }
   for(const balance of edges.values())assert.equal(balance,0,d.name);
+  if(d.hand){
+    // Read the actual binary STL on the wall side of the upright. Right
+    // sidepieces are mirrored in X. All tabs are flat on the print bed.
+    let min=Infinity,max=-Infinity;
+    for(let t=84;t<data.byteLength;t+=50)for(let p=t+12;p<t+48;p+=12){
+      const x=data.getFloat32(p,true);
+      if((d.hand==='right'?d.extent[0]-x:x)<9.999){
+        const z=data.getFloat32(p+8,true);
+        min=Math.min(z,min);max=Math.max(z,max);
+      }
+    }
+    assert.equal(min,0);
+    assert.ok(Math.abs(max-(c.tabThickness??2.2))<.00001,d.name);
+  }
   if(d.holes){
     assert.equal(points.size-edges.size+v.length/9,2-2*d.holes.length);
     for(const p of d.holes){
@@ -71,6 +85,21 @@ assert.deepEqual(check(hook).extent,[56.2,50.6,6.15]);
 check({...hook,diameter:38.1,depth:62.7,lip:true});
 check({...hook,diameter:10,depth:5});
 check({...hook,diameter:150,depth:196,lip:true});
+// Exercise all eleven thickness settings on all three hands with upper
+// and lower blades. The nominal socket spacing and overall bounds stay put.
+for(const hand of ['left','center','right']){
+  for(const [style,height] of [['flat',1],['angle',3],['l',4],['square',5]]){
+    const shape={...side,style,height,hand},ref=make(shape);
+    for(let i=15;i<=25;i++){
+      const d=check({...shape,tabThickness:i/10});
+      assert.deepEqual(d.extent,ref.extent);
+      assert.equal(d.sockets,ref.sockets);
+      if(i===22)assert.deepEqual(d.vertices,ref.vertices);
+      else assert.ok(d.name.includes((i/10).toFixed(1)+'mm wall tabs'));
+    }
+  }
+}
+for(const value of [1.4,2.6,2.21,NaN])assert.throws(()=>make({...side,tabThickness:value}));
 assert.deepEqual(check(rack).extent,[107,50.6,6.15]);
 for(const n of [1,2,7,10,13,19,23,60])assert.equal(check({...rack,count:n}).holes.length,n);
 check({...rack,count:7,rows:3,small:8,large:8,keepout:9.7});
@@ -122,4 +151,24 @@ fit(hook,'l',false);
 fit(rack,'angle',false);
 fit({...hook,depth:52,diameter:40,lip:true},'l',true);
 fit({...rack,rows:1,count:5},'square',false);
-console.log(count,'custom part meshes and four tab, socket and back-spacer assemblies passed.');
+// Use the exact projected triangles and translations from the row example.
+for(const thickness of [1.5,2.2,2.5])try{
+  const {parts,scenes,prints}=DDDParts.row(kernel,thickness);
+  for(const key of ['left','center','right'])assert.equal(prints[key].tabThickness,thickness);
+  assert.deepEqual(Object.keys(prints),['left','center','right','rack','back']);
+  const solids=scenes.row.map(([key,,[a,b,c]])=>
+    solid(parts[key],(x,y,z)=>[x+a,y+b,z+c]));
+  assert.equal(solids.length,7);
+  for(const [i,a] of solids.entries()){
+    for(const b of solids.slice(i+1))assert.ok(overlap(a,b)<.001,'Connected row interference');
+  }
+  const [left,center,right,first,back1,second,back2]=solids;
+  for(const [end,plate,back] of [[left,first,back1],[right,second,back2]]){
+    for(const piece of [plate,back]){
+      const shifted=piece.translate([0,.6,0]);
+      managed.push(shifted);
+      for(const side of [end,center])assert.ok(overlap(shifted,side)>1,'Row tab missed its socket');
+    }
+  }
+}finally{for(const s of managed.splice(0))s.delete();}
+console.log(count,'custom part meshes, four single bays and a two-bay Center assembly passed.');

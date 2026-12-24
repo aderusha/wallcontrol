@@ -32,7 +32,7 @@ function libraryEntries() {
     const featuredIndex=featured.indexOf(name);
     const rank=featuredIndex<0 || (name.includes('Pin.stl') && family!=='Accessories')?1000:featuredIndex;
     return {file,index,name,family,series,title,rank,height:size?.[1]||'',span:size?.[2]||'',
-      terms:normalizePart(file+' '+series+' '+productTerms(file)+(family==='Centerpieces'?' center piece':'')+(family==='Sidepieces'?' side piece':''))};
+      terms:normalizePart(file+' '+series+' '+productTerms(file)+(family==='Centerpieces'?' center piece':'')+(family==='Sidepieces'?' side piece':'')+(/ Center *\.stl$/.test(file)?' middle row connector':''))};
   }).sort((a,b)=>a.rank-b.rank || byNumber(a.name,b.name));
 }
 const relatedGuide = item => builds.find(b=>buildList(b,horizontal).some(p=>p.file===item.file));
@@ -59,7 +59,7 @@ function description(item) {
   if (series==='Spacer blank' || series==='Spacer perforated') return 'The tabs are built in. Use this as a back between upright sidepieces, or fit it across bracket arms with enough reach to support both ends.';
   if (family==='Centerpieces' && height) return `The nominal size is ${height} high by ${span} across. For a horizontal rack, match the bracket reach to the first number. Check the sides for built-in tabs or rectangular sockets before printing.`;
   if (family==='Sidepieces' && series==='Retainers') return 'Use a retainer to stabilize a standalone sidepiece. Match the height and check the panel pattern on locking variants.';
-  if (family==='Sidepieces' && height) return `The nominal size is ${height} high with ${span==='0'?'no projecting arm':span+' units of reach'}. ${name.includes('Center.')?'Center sidepieces can join adjacent bays.':'Check that the sockets face the centerpiece when assembled.'}`;
+  if (family==='Sidepieces' && height) return `The nominal size is ${height} high with ${span==='0'?'no projecting arm':span+' units of reach'}. ${/ Center *\.stl$/.test(name)?'Use this Center sidepiece between two adjacent bays.':'Check that the sockets face the centerpiece when assembled.'}`;
   if (name.includes('Quickhook')) return 'Quickhooks are a separate two-piece system. Match the hook with a press-fit retainer. The lockable version also takes a lock peg.';
   return 'Inspect the part and check its mating features before printing.';
 }
@@ -131,7 +131,10 @@ function inspectPart(item,entries) {
   const pairing=companions(item,guide);
   const matches=pairing?.parts.filter(next=>catalog.includes(next.file));
   const opposite=file.replace(/(Left|Right)\.stl$/,hand=>hand==='Left.stl'?'Right.stl':'Left.stl');
-  const mate=opposite!==file && entries.find(next=>next.file===opposite);
+  const variants=sideVariants(file);
+  const mates=(variants.center?[variants.left,variants.right]:[opposite])
+    .filter(next=>next && file!==next && catalog.includes(next) && !matches?.some(m=>m.file===next));
+  const sideFile=item.family==='Sidepieces'?file:matches?.find(m=>m.file.startsWith('Sidepieces/'))?.file;
   const github=repo+'/blob/'+revision+'/'+file.split('/').map(encodeURIComponent).join('/');
   const dialog=document.createElement('dialog');
   dialog.className='inspect';
@@ -148,6 +151,7 @@ function inspectPart(item,entries) {
         ${matches?.length?`<div class="matches"><strong>${esc(pairing.label)}</strong>
           ${matches.map(next=>`<button data-match="${catalog.indexOf(next.file)}"><b>${next.quantity}×</b> ${esc(displayPart(filename(next.file).slice(0,-4).replaceAll('_',' ')))} ${icon('right',16)}</button>`).join('')}
         </div>`:''}
+        ${centerOption(sideFile,true)}
       </div>
       <div class="part-info">
         <b>${esc(item.family)}${item.series?' / '+esc(item.series):''}</b>
@@ -156,13 +160,14 @@ function inspectPart(item,entries) {
         ${storageSystems.filter(s=>item.series===s.series).map(s=>link('#home/'+s.id,'How '+s.name+' works')).join('')}
         <p class="source-name">STL file · ${esc(name)}</p>
         ${kitRepairs[file]?`<p>${repairNote(file)}</p><a class="btn primary" href="${kitFile(file)}" download>${icon('down')} Download print copy</a>`:''}
-        <a href="${raw(file)}" data-original download class="btn${kitRepairs[file]?'':' primary'}">${icon('down')} Download ${kitRepairs[file]?'original ':''}STL</a>
+        <a href="${originalFile(file)}" data-original download class="btn${kitRepairs[file]?'':' primary'}">${icon('down')} Download ${kitRepairs[file]?'pre-repair ':''}STL</a>
         ${file===oddSpacer?link('#builder/3x14','Generate the standard 3×14'):''}
         ${/^Sidepieces\/(Flats|L_brackets|Angle_brackets|Square_brackets)\//.test(file)?link('#builder/side','Design a sidepiece'):''}
         ${item.series==='U hooks'?link('#builder/hook','Size a single U-hook'):''}
         ${/Screwdriver (Holder|rack)/i.test(name)?link('#builder/drivers','Lay out a screwdriver rack'):''}
         ${guide?link('#build/'+guide.id,guide.title+' build guide'):''}
-        ${mate?`<button class="link" data-mate>See matching ${mate.name.includes('Left')?'left':'right'} side ${icon('arrow',17)}</button>`:''}
+        ${mates.map(next=>`<button class="link" data-match="${catalog.indexOf(next)}">See matching ${next.endsWith('Left.stl')?'Left':'Right'} side ${icon('arrow',17)}</button>`).join('')}
+        ${variants.center===file?link('#reference/rows','See how to join a row'):''}
         <a class="link" href="${github}" target="_blank" rel="noopener">View on GitHub ${icon('external',17)}</a>
       </div>
     </div>`;
@@ -187,17 +192,16 @@ function inspectPart(item,entries) {
     download.setAttribute('aria-busy','true');
     try {
       if(!blob) {
-        const response=await fetch(raw(file),{signal:controller.signal});
+        const response=await fetch(originalFile(file),{signal:controller.signal});
         if(!response.ok) throw new Error();
         blob=await response.blob();
       }
       saveBlob(blob,name);
-    } catch {note.innerHTML=`Check your connection or <a href="${raw(file)}" target="_blank" rel="noopener">open the STL directly</a>.`;}
+    } catch {note.innerHTML=`Check your connection or <a href="${originalFile(file)}" target="_blank" rel="noopener">open the STL directly</a>.`;}
     finally {download.removeAttribute('aria-busy');}
   };
   dialog.onclose=()=>{controller.abort();viewer?.dispose();dialog.remove();};
   $('[data-close]',dialog).onclick=()=>dialog.close();
-  if(mate) $('[data-mate]',dialog).onclick=()=>{dialog.close();inspectPart(mate,entries);};
   all('[data-match]',dialog).forEach(button=>button.onclick=()=>{
     dialog.close();
     inspectPart(entries.find(x=>x.index===Number(button.dataset.match)),entries);
@@ -215,7 +219,7 @@ function library(seriesId) {
   const desc={
     All:'Start with a centerpiece for the tool you want to hold. Drag to rotate a part or select it to see dimensions.',
     Centerpieces:'The first number is height, or depth on a shelf. The second sets the span between your sidepieces.',
-    Sidepieces:'Choose a left and a right. The first number is height and the second is how far the arm reaches.',
+    Sidepieces:'Use Left and Right at the ends and a Center between bays. The numbers give height and arm reach.',
     Quickhooks:'Pair a lightweight hook with its retainer. These fit directly into the panel without a centerpiece.',
     Accessories:'Find the rectangular connector pins, threaded lock pin, retainers and design references.',
     Saved:'Your shortlist is saved in this browser. Select a bookmark again to remove a part.'

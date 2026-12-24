@@ -77,7 +77,7 @@ body:has(.inspect[open]){overflow:hidden}
 .matches button:hover,.matches button b,.matches button svg{color:var(--blue)}
 .matches button svg{margin-left:auto}
 .inspect:has(.expanded){height:100dvh;width:100%;max-height:none;max-width:none;padding:0;border:0;border-radius:0}
-.inspect:has(.expanded) :is(.part-info,.hint,.label-line,.part-still,.matches){display:none}
+.inspect:has(.expanded) :is(.part-info,.hint,.label-line,.part-still,.matches,.row-extra){display:none}
 .part-info{display:flex;flex-direction:column;gap:14px}
 .part-info b{line-height:1.4}
 .part-info .link{align-self:start;text-align:left;font-size:15px}
@@ -107,7 +107,7 @@ body:has(.inspect[open]){overflow:hidden}
   .part-list .part-links{grid-area:2/2/3/-1;justify-content:start;gap:20px}
   .inspect-content{grid-template-columns:1fr;gap:14px}
   .inspect-content>div:first-child{display:contents}
-  .inspect-content .matches{order:1;margin-top:5px}
+  .inspect-content .matches,.inspect-content .row-extra{order:1;margin-top:5px}
   .inspect-content .hint{margin-top:-6px}
   .inspect .label-line{padding-bottom:15px}
   .inspect:not(:has(.expanded)) .model-frame{max-width:410px}

@@ -13,6 +13,93 @@ function builderIntro(kind){
     </nav>`;
 }
 
+const sideHands=[['left','Left'],['center','Center'],['right','Right']];
+const rowLink='<a href="#reference/rows">See how to join a row</a>';
+const rowHint=`Use Left and Right at the ends. Add one Center between each pair of bays. ${rowLink}`;
+
+// Two inverted angles omit "Inverted" on the Center file. Both socket
+// patterns match their ends. One U bracket has a space before ".stl".
+function sideVariants(file){
+  if(!file?.startsWith('Sidepieces/') || !/ (Left|Right|Center) *\.stl$/.test(file))return {};
+  const stem=file.replace(/ (Left|Right|Center) *\.stl$/,'')
+    .replace(/(3x[78] Angle Bracket) Inverted Flat$/,'$1 Flat');
+  const ends=stem.replace(/(3x[78] Angle Bracket) Flat$/,'$1 Inverted Flat');
+  const variants={};
+  for(const [hand,label] of sideHands){
+    const base=(hand==='center'?stem:ends)+' '+label;
+    const path=[base+'.stl',base+' .stl'].find(f=>catalog.includes(f));
+    if(path)variants[hand]=path;
+  }
+  return variants;
+}
+function centerFile(file){
+  return sideVariants(file).center;
+}
+function centerOption(file,inspect=false){
+  const center=centerFile(file);
+  if(!center||center===file)return '';
+  const name=filename(center).slice(0,-4).trim().replace(/^(\d+)x/,'$1×');
+  return `<aside class="row-extra"><strong>Joining two bays?</strong>
+    <p class="hint">Use one Center in place of the two inner ends. ${rowLink}.</p>
+    <a class="btn" download href="${raw(center)}">${icon('down',17)} ${esc(name)} STL</a>
+    ${inspect?`<button class="link" data-match="${catalog.indexOf(center)}">Preview Center ${icon('arrow',16)}</button>`:''}</aside>`;
+}
+
+function tabControl(){
+  const {min,max,standard}=DDDParts.wallTab;
+  const value=makerState.side.tabThickness??standard;
+  const options=[];
+  for(let i=min*10;i<=max*10;i++){
+    const n=i/10;
+    options.push(`<option value="${n}" ${value===n?'selected':''}>${n.toFixed(1)} mm${n===standard?' (standard)':''}</option>`);
+  }
+  return `<div class="tab-fit">
+    <label for="tabThickness">Wall tab thickness</label>
+    <select name="tabThickness" id="tabThickness" aria-describedby="tab-help">${options.join('')}</select>
+    <p id="tab-help" class="hint">Adjusts only the tabs that enter the panel, in print Z. For tight painted slots, try one step thinner and test a single sidepiece.</p>
+  </div>`;
+}
+function downloadPart(d){
+  saveBlob(new Blob([DDD.stl(d.vertices)],{type:'model/stl'}),d.name);
+}
+
+function showMatchingSides(height,reach,links){
+  const owner=$('#sides');
+  const base=reach?`Sidepieces/L_brackets/${height}x${reach} L Bracket Flat`:`Sidepieces/Flats/${height}x0 Flat`;
+  const files=sideHands.map(([,label])=>base+' '+label+'.stl');
+  owner.innerHTML=`${tabControl()}
+    <div class="side-set" role="group" aria-label="Matching sidepieces"></div>
+    <span class="source-hint" role="status"></span>
+    <p class="hint">${rowHint}.</p>${links}`;
+  const control=$('#tabThickness',owner),set=$('.side-set',owner),note=$('.source-hint',owner);
+  function render(){
+    const tabThickness=Number(control.value);
+    makerState.side.tabThickness=tabThickness;
+    const stock=tabThickness===DDDParts.wallTab.standard && files.every(f=>catalog.includes(f));
+    note.textContent=stock?'Original STLs · 2.2 mm wall tabs':'Generated STLs · '+tabThickness.toFixed(1)+' mm wall tabs';
+    set.innerHTML=sideHands.map(([hand,label],i)=>{
+      const content=icon('down',17)+' '+label+' STL';
+      return stock?
+        `<a class="btn" title="${filename(files[i])}" download href="${raw(files[i])}">${content}</a>`:
+        `<button class="btn" data-generate="${hand}">${content}</button>`;
+    }).join('');
+    for(const button of all('button',set)){
+      button.onclick=async()=>{
+        button.disabled=true;
+        try{
+          const kernel=await loadSolid();
+          if(button.isConnected)downloadPart(DDDParts.make(kernel,{kind:'side',hand:button.dataset.generate,
+            style:reach?'l':'flat',height,reach,tabThickness,tip:'flat',inverted:false}));
+        }catch(error){
+          note.textContent=error.message;
+        }finally{button.disabled=false;}
+      };
+    }
+  }
+  control.oninput=render;
+  render();
+}
+
 const makerState={
   side:{style:'angle',hand:'left',height:2,reach:2,tip:'flat',inverted:false},
   hook:{diameter:30,depth:35,lip:false,width:0,reach:0},
@@ -48,11 +135,11 @@ function customBuilder(kind){
     <div class="workspace">
       <div class="controls maker">
         ${side?`${options('Profile','style',[['flat','Flat'],['l','L bracket'],['angle','Angle'],['square','Square']])}
-          ${options('Side','hand',[['left','Left'],['right','Right'],['center','Center']])}
+          ${options('Preview sidepiece','hand',sideHands)}
           <div class="pair">${field('Height','height',1,8)}${field('Reach','reach',1,8)}</div>
           <div id="arm-options">${options('Arm end','tip',[['flat','Flat end'],['hook','Raised hook']])}
           ${toggle('inverted','Invert the arm to the bottom')}</div>
-          <p class="hint" id="profile-hint"></p>`:
+          <p class="hint" id="profile-hint"></p>${tabControl()}`:
         `${hook?`<div class="pair">${field('Diameter (mm)','diameter',4,150,.1)}${field('Depth (mm)','depth',2,196,.1)}</div>
           ${toggle('lip','Add 3.2 mm front stops')}
           <p class="hint">Depth includes the rounded end. Allow room for the object to slide in. The stops project above both arms.</p>`:
@@ -63,22 +150,25 @@ function customBuilder(kind){
           <div class="pair">${pick('Reach','reach',8)}${pick('Span','width',horizontal?31:14)}</div>
           <p class="hint">Auto fits the 25.4 mm grid. <button id="home-panel" aria-haspopup="dialog">${homePanelLabel()}</button></p>`}
         <div id="feedback" role="status"><p class="hint">Loading the 3D builder…</p></div>
-        <button class="btn primary wide" id="download" disabled>${icon('down')} Download STL</button>
-        ${side?`<button class="btn wide" id="opposite" hidden></button>`:''}
+        ${side?`<strong>Download sidepieces (STL)</strong>
+          <div class="side-set" role="group" aria-label="Download sidepieces">
+            ${sideHands.map(([hand,label])=>`<button class="btn" data-hand="${hand}" aria-label="Download ${label} STL" disabled>${icon('down',17)} ${label}</button>`).join('')}
+          </div><p class="hint">${rowHint}.</p>`:
+          `<button class="btn primary wide" id="download" disabled>${icon('down')} Download STL</button>`}
       </div>
       ${builderView(makerModes[kind][0])}
     </div>
     <div class="extra">
       <div><h2>${side?'Choosing a centerpiece':'Matching sidepieces'}</h2><p id="fit"></p><div id="sides"></div></div>
       <div><h2>Print &amp; install</h2><p id="install">${side?
-        'Print on the broad side as exported. The 2.2 mm wall catches lie flat in XY. Fit the tabs into the sockets, insert the catches into the panel, then lower them into place.':
+        'Print on the broad side as exported. The wall tabs lie flat in XY. Fit the tabs into the sockets, insert the catches into the panel, then lower them into place.':
         'Print flat with the tabs against the bed. Face the front edge away from the panel and press both ends into the bracket arms.'} Test the fit before loading. Custom sizes have no rated load.</p>
         ${link('#reference/measurements','Dimensions and fit')}</div>
     </div></section>`;
 
   const stage=$('.viewport'),viewer=assemblyView(stage,'inspect',false,null,true);
   const controls=$('.controls'),inputs=all('input,select',controls);
-  const button=$('#download'),other=$('#opposite'),feedback=$('#feedback');
+  const buttons=all('#download,[data-hand]',controls),feedback=$('#feedback');
   let closed=false, kernel, model, timer;
   function fallback(){
     $('.plan',stage).textContent='WebGL 2 is unavailable. You can still download the STL and preview it in your slicer.';
@@ -95,9 +185,9 @@ function customBuilder(kind){
       xyz[i+2]=side?-p[i+2]:-p[i+1];
     }
     viewer?.replace(singleModel(xyz,side?'blue':'white',side?[state.hand==='right'?28:-28,19]:[-24,38]));
-    $('#model-title').textContent=d.title.replace('x','×');
+    $('#model-title').textContent=d.title.replace('x','×')+(side?' · '+sideHands.find(([hand])=>hand===d.hand)[1]:'');
     const stats=[['Print size (mm)',d.extent.join(' × ')],...(side?
-      [['Catches',d.catches],['Sockets',d.sockets]]:
+      [['Wall tabs',d.catches+' × '+d.tabThickness.toFixed(1)+' mm'],['Sockets',d.sockets]]:
       [['Tabs',d.tabs],rack?['Holes',d.holes.length]:['Opening',state.diameter+' mm']])];
     $('#stats').innerHTML=stats.map(([s,n])=>`<div><span>${s}</span><strong>${n}</strong></div>`).join('');
     const rows=rack?d.rows.map(r=>r.diameters.map(v=>Number(v.toFixed(2))).join(' · ')):[];
@@ -112,25 +202,18 @@ function customBuilder(kind){
       (rack?`<details><summary>${rows.length} row${rows.length===1?'':'s'} · Hole sizes in mm</summary>${rows.map((r,i)=>`<p class="hint">Row ${i+1}${i===0?' (back)':''} · ${r}</p>`).join('')}</details>`:'')+
       (Math.max(...d.extent)>220?'<p class="warning">Check the print bed size before slicing. Keep the scale at 100%.</p>':'');
     if(side){
-      const pair=state.hand==='center'?'A center sidepiece accepts tabs from both sides and uses one extra slot interval between bays. ':'Use one left and one right sidepiece. ';
+      const pair=state.hand==='center'?'The Center has sockets on both faces and adds one slot interval to the row. ':'';
       $('#fit').textContent=pair+`Choose a ${d.height}-row upright back spacer.`+(d.reach?` A ${d.reach}-row horizontal centerpiece fills the reach of the arm.`:' Flats hold an upright centerpiece.');
       const span=Number(location.hash.split('/')[3]);
       $('#sides').innerHTML=link('#builder/back/'+d.height+'x'+(Number.isInteger(span)&&span>0&&span<=(horizontal?31:14)?span:config.width),'Build a matching back spacer');
-      const opposite=state.hand==='left'?'right':'left';
-      other.hidden=state.hand==='center';
-      other.innerHTML=icon('down')+' Download '+opposite+' STL';
-      button.innerHTML=icon('down')+' Download '+state.hand+' STL';
+      for(const b of buttons) b.classList.toggle('primary',b.dataset.hand===d.hand);
     }else{
-      const label='2x'+d.reach+' L Bracket Flat ';
-      const files=['Left','Right'].map(h=>'Sidepieces/L_brackets/'+label+h+'.stl');
-      const stock=files.every(f=>catalog.includes(f));
-      $('#fit').textContent=`Use a pair of 2×${d.reach} L brackets with a 2×${d.width} back spacer. ${stock?'Get the original pair below or customize the profile.':'Generate the pair with the sidepiece builder.'}`;
-      $('#sides').innerHTML=(stock?files.map(f=>`<a class="btn" download href="${raw(f)}">${icon('down',17)} ${filename(f).slice(0,-4)}</a>`).join(''):'')+
-        link('#builder/side/2x'+d.reach+'/'+d.width,'Make the sidepieces')+link('#builder/back/2x'+d.width,'Make the back spacer');
+      $('#fit').textContent=`Use 2×${d.reach} flat-ended L brackets with a 2×${d.width} back spacer.`;
+      showMatchingSides(2,d.reach,link('#builder/side/2x'+d.reach+'/'+d.width,'Customize sidepieces')+
+        link('#builder/back/2x'+d.width,'Make the back spacer'));
     }
     $('.view-panel').classList.remove('invalid');
-    button.disabled=false;
-    if(other) other.disabled=false;
+    for(const b of buttons)b.disabled=false;
   }
   function fail(error){
     feedback.innerHTML=`<p class="warning">${esc(error.message)}</p>`;
@@ -138,8 +221,7 @@ function customBuilder(kind){
     $('#model-title').textContent=model?'Last valid size':'Invalid dimensions';
     $('#fit').textContent='Enter a valid size to see matching parts.';
     $('#sides').textContent='';
-    button.disabled=true;
-    if(other) other.disabled=true;
+    for(const b of buttons)b.disabled=true;
   }
   function refresh(delay=0){
     clearTimeout(timer);
@@ -159,8 +241,8 @@ function customBuilder(kind){
       }
     }
     if(!kernel)return;
-    button.disabled=true;
-    if(other)other.disabled=true;
+    if(!side)$('#sides').replaceChildren();
+    for(const b of buttons)b.disabled=true;
     const generate=()=>{
       const next={...state,kind,panel:panel()};
       for(const el of inputs) next[el.name]=el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:Number(el.value);
@@ -193,9 +275,10 @@ function customBuilder(kind){
       refresh();
     });
   }
-  function download(d){saveBlob(new Blob([DDD.stl(d.vertices)],{type:'model/stl'}),d.name);}
-  button.onclick=()=>download(model);
-  if(other)other.onclick=()=>download(DDDParts.make(kernel,{...state,hand:state.hand==='left'?'right':'left'}));
+  for(const b of buttons)b.onclick=()=>{
+    const hand=b.dataset.hand;
+    downloadPart(!hand||hand===model.hand?model:DDDParts.make(kernel,{...state,hand}));
+  };
   refresh();
   loadSolid().then(m=>{if(!closed){kernel=m;refresh();}}).catch(e=>{if(!closed)fail(e);});
   cleanup=()=>{closed=true;clearTimeout(timer);viewer?.dispose();};
