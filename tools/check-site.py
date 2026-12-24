@@ -109,9 +109,10 @@ def exercise(page, url, root):
     page.wait_for_selector('.inspect .interactive')
     assert 'Center' in page.inner_text('#inspection-title')
     assert page.locator('.part-info [data-match]').count() == 2
-    page.locator('.part-info [data-match]').first.click()
-    page.wait_for_selector('.inspect .row-extra')
-    assert 'Left' in page.inner_text('#inspection-title')
+    page.locator('.part-info [data-match]', has_text='matching Left').click()
+    page.wait_for_selector('.inspect[open] .row-extra')
+    assert page.locator('#inspection-title').count() == 1
+    assert 'Left' in page.inner_text('.inspect[open] #inspection-title')
     page.click('.inspect .row-extra [data-match]')
     page.wait_for_selector('.inspect .interactive')
     assert 'Center' in page.inner_text('#inspection-title')

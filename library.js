@@ -200,13 +200,22 @@ function inspectPart(item,entries) {
     } catch {note.innerHTML=`Check your connection or <a href="${originalFile(file)}" target="_blank" rel="noopener">open the STL directly</a>.`;}
     finally {download.removeAttribute('aria-busy');}
   };
-  dialog.onclose=()=>{controller.abort();viewer?.dispose();dialog.remove();};
-  $('[data-close]',dialog).onclick=()=>dialog.close();
+  // close events are queued. Release this model and its title before
+  // opening the companion dialog, even if no frame has been drawn yet.
+  function dismiss(){
+    dialog.onclose=null;
+    if(dialog.open)dialog.close();
+    controller.abort();
+    viewer?.dispose();
+    dialog.remove();
+  }
+  dialog.onclose=dismiss;
+  $('[data-close]',dialog).onclick=dismiss;
   all('[data-match]',dialog).forEach(button=>button.onclick=()=>{
-    dialog.close();
+    dismiss();
     inspectPart(entries.find(x=>x.index===Number(button.dataset.match)),entries);
   });
-  all('a[href^="#"]',dialog).forEach(a=>a.onclick=()=>dialog.close());
+  all('a[href^="#"]',dialog).forEach(a=>a.onclick=dismiss);
   dialog.showModal();
 }
 
