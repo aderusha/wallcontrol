@@ -23,7 +23,7 @@ repo = (
     if len(sys.argv) > 1
     else web.parent / "GitHub" / "DDD-Printable-Wall-Control-System"
 )
-revision = os.getenv("DDD_REVISION", "187707a1135e618aefd171b5df4d11d349511ceb")
+revision = os.getenv("DDD_REVISION", "7436be35269e0b57fe76f308c4a4b06d763a3e77")
 url = (
     "https://api.github.com/repos/aderusha/DDD-Printable-Wall-Control-System/git/trees/"
 )
@@ -31,11 +31,21 @@ with urlopen(url + revision + "?recursive=1", timeout=30) as response:
     tree = json.load(response)
 assert not tree["truncated"] and tree["sha"] == revision
 files = {v["path"]: v for v in tree["tree"] if v["path"].lower().endswith(".stl")}
+# Preview packets and thumbnails share their numeric ID with the catalog.
+# Keep surviving IDs stable. Fill any vacancies with new paths first, moving
+# an entry from the tail only when more files were removed than added.
+index_file = web / "catalog.js"
+old = json.loads(index_file.read_text(encoding="utf8").split("const catalog = ")[1].strip().rstrip(";"))
+assert len(set(old)) == len(old)
+ordered = [path if path in files else None for path in old[:len(files)]]
+pending = iter(sorted(set(files) - set(ordered)))
+ordered = [path or next(pending) for path in ordered] + list(pending)
+assert len(ordered) == len(files) and set(ordered) == set(files)
 catalog = (
     "const revision = "
     + json.dumps(revision)
     + ";\nconst catalog = "
-    + json.dumps(sorted(files), indent=2)
+    + json.dumps(ordered, indent=2)
     + ";\n"
 )
 guides = subprocess.check_output(
@@ -132,5 +142,5 @@ for guide in json.loads(guides):
     )
 
 (kits / "8mm Lock Pin.stl").write_bytes(read_source("Accessories/8mm Lock Pin.stl"))
-(web / "catalog.js").write_text(catalog, encoding="utf8")
+index_file.write_text(catalog, encoding="utf8", newline="\n")
 print(len(files), "published STLs")

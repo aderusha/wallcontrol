@@ -20,6 +20,19 @@ for(const s of storageSystems){
   }
 }
 assert.equal(displayPart('Wera 3-8 Zyklop Ratchet'),'Wera 3/8 Zyklop Ratchet');
+assert.equal(displayPart('Nepros neXT NBR390X 3-8in Ratchet'),'Nepros neXT NBR390X 3/8 in Ratchet');
+assert.equal(displayPart('Wera Zyklop 8000 C 1-2in Comfort Ratchet'),'Wera Zyklop 8000 C 1/2 in Comfort Ratchet');
+assert.equal(displayPart('Mitutoyo QuantuMike 1-2in'),'Mitutoyo QuantuMike 1–2 in');
+const {holderConnectors,companions}=runInThisContext('({holderConnectors,companions})');
+for (const [name,pins] of holderConnectors) {
+  const file='Centerpieces/Tool_hooks/'+name;
+  assert.ok(catalog.includes(file),file);
+  if(pins) {
+    const [pin]=companions({file,name}).parts;
+    assert.ok(catalog.includes(pin.file));
+    assert.equal(pin.quantity,2*Number(name.split('x')[0]));
+  }
+}
 assert.equal(new Set(toolListings.map(p=>p.asin)).size,toolListings.length);
 assert.equal(new Set(toolListings.map(p=>p.href)).size,toolListings.length);
 for(const {asin,href,parts} of toolListings){

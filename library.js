@@ -1,6 +1,52 @@
 'use strict';
 const selection = {q:'',family:'All',group:'',height:'',span:'',page:0,view:'grid'};
 const printableCommunity='https://www.printables.com/search/models?q=tag%3Adddwallcontrol';
+// New and revised tool hooks in 7436be3. Counts are loose rectangular pins
+// per holder, measured at both ends. A zero indicates integrated tabs.
+const recentSeries='New tool holders';
+const holderConnectors=new Map([
+  ["1x2 Wera Zyklop 8000 C 1-2in Comfort Ratchet.stl",0],
+  ["1x2 14in Saw Blade.stl",0],
+  ["1x2 3x 14in Saw Blades.stl",0],
+  ["1x2 INBUS Flow 73424 Ratcheting Screwdriver.stl",2],
+  ["1x3 Clockwork 300mm Calipers.stl",2],
+  ["1x3 Mitutoyo 500-196-30 Calipers.stl",2],
+  ["1x4 Mitutoyo 500-785 Super Calipers.stl",2],
+  ["1x4 Mitutoyo QuantuMike 0-1in.stl",0],
+  ["1x5 Mitutoyo QuantuMike 1-2in.stl",0],
+  ["1x5 PB Swiss 8242.RB 4x Phillips.stl",0],
+  ["1x5 PB Swiss Metric Hex 2.5-2-1.5-1.27-0.89-0.71.stl",0],
+  ["1x5 Wiha 70486 SAE Nut Setter Set.stl",0],
+  ["1x5 Wiha 70487 Metric Nut Setter Set.stl",0],
+  ["1x6 PB Swiss 8440.RB 6x Torx.stl",0],
+  ["1x6 PB Swiss Metric Hex 8-6-5-4-3.stl",0],
+  ["1x7 PB Swiss 8240.RB 6x Slotted.stl",0],
+  ["1x2 Bosch GSD4V-35 Electric Screwdriver.stl",0],
+  ["1x2 Klein Tools 2x Flip Socket.stl",0],
+  ["1x2 Klein Tools 32313HD Ratcheting Screwdriver.stl",2],
+  ["1x2 Klein Tools 32910 Ratchet Handle.stl",2],
+  ["1x2 Nepros neXT NBR390X 3-8in Ratchet.stl",2],
+  ["1x2 Titan 11332 Swivel Head Nano Ratchets.stl",0],
+  ["2x2 Dalluge 21oz Curved Handle Framing Hammer.stl",0],
+  ["2x2 DeWalt DWPW3000 Pressure Washer.stl",4],
+  ["2x4 DeWalt DCD803 Installation Driver 2x Attachments.stl",0],
+  ["2x2 DeWalt DCD803 Installation Driver Single Attachment.stl",0],
+  ["2x2 ToughBuilt TB-H4S2-03 Reload Utility Knife.stl",0],
+  ["2x3 DeWalt DCD803 Installation Driver.stl",0],
+  ["2x3 DeWalt DCF850 1-4in Impact Driver.stl",0],
+  ["2x3 Wera 950-9 Hex-Plus Multicolour Imperial 3 L Key Set.stl",0],
+  ["3x2 Craftsman V20 Charger CMCB204-CK.stl",0],
+  ["2x3 FOTRIC TK5 Thermal Imager.stl",0],
+  ["3x3 DeWalt DCS571 4.5in Circular Saw.stl",0],
+  ["3x5 DeWalt DCM200 Bandfile.stl",0],
+  ["4x3 DeWalt DCE592B GRABO Lifter.stl",0],
+  ["2x5 DeWalt DCB112 12-20V Charger.stl",0],
+  ["3x5 xTool S1 2W IR Laser Module.stl",0],
+  ["3x5 xTool S1 40W Blue Laser Module.stl",0],
+  ["3x5 xTool S1 Laser Module.stl",0],
+  ["2x6 xTool RA2 Pro Stepper Base.stl",0],
+  ["1x2 Proto J9323 Ratcheting Screwdriver.stl",0],
+]);
 const saved = new Set();
 const oddSpacer='Centerpieces/Locking_spacer/3x14 Locking Spacer.stl';
 const seriesName = file => file.split('/').slice(1,-1).join('/').replaceAll('_',' ')
@@ -11,7 +57,9 @@ const byNumber = (a,b) => a.localeCompare(b,'en',{numeric:true});
 const normalizePart = s => s.toLowerCase().replaceAll('×','x').replace(/[_/.-]/g,' ').replace(/(\d)\s*x\s*(?=\d)/g,'$1x');
 const preview = item => 'assets/parts/'+item.index+'.webp';
 // Keep disk names and paths intact. A slash is only valid in the displayed size.
-const displayPart = text => text.replace(/\b3-8\b/g,'3/8');
+const displayPart = text => text.replace(/\b3-8\b/g,'3/8')
+  .replace(/\b(1-2|1-4|3-8)in\b/g,(_,size)=>size.replace('-',/QuantuMike/.test(text)?'–':'/')+' in')
+  .replace('0-1in','0–1 in').replace('Wera 950-9 ','Wera 950/9 ');
 
 function libraryEntries() {
   try {
@@ -32,7 +80,7 @@ function libraryEntries() {
     const featuredIndex=featured.indexOf(name);
     const rank=featuredIndex<0 || (name.includes('Pin.stl') && family!=='Accessories')?1000:featuredIndex;
     return {file,index,name,family,series,title,rank,height:size?.[1]||'',span:size?.[2]||'',
-      terms:normalizePart(file+' '+series+' '+productTerms(file)+(family==='Centerpieces'?' center piece':'')+(family==='Sidepieces'?' side piece':'')+(/ Center *\.stl$/.test(file)?' middle row connector':''))};
+      terms:normalizePart(file+' '+title+' '+series+' '+productTerms(file)+(family==='Centerpieces'?' center piece':'')+(family==='Sidepieces'?' side piece':'')+(/ Center *\.stl$/.test(file)?' middle row connector':''))};
   }).sort((a,b)=>a.rank-b.rank || byNumber(a.name,b.name));
 }
 const relatedGuide = item => builds.find(b=>buildList(b,horizontal).some(p=>p.file===item.file));
@@ -40,6 +88,16 @@ function description(item) {
   const {file,family,name,series,height,span}=item;
   if(name==='1x2 Wera 3-8 Zyklop Ratchet.stl') return 'Set the head of the 3/8-inch Zyklop ratchet into the rounded pocket with the handle hanging down. The preview shows the mounted position. The STL opens upside down for printing.';
   if(name.includes('DeWalt DCF923 ')) return 'The DCF923 is a 3/8-inch impact wrench. The cradle holds the head with the handle pointing down. Use the guide to choose the locking spacer for your panel.';
+  if (holderConnectors.has(name)) {
+    const pins=holderConnectors.get(name);
+    const width=`Space the sidepieces ${span} slot intervals apart.`;
+    if (pins) {
+      const orientation=name.endsWith(' Calipers.stl')?'Face the flat print-bed side toward the wall. ':'';
+      return `${orientation}${width} Print ${pins} rectangular connector pins and fit ${pins/2} into each end before pressing on the sidepieces.`;
+    }
+    const row=height==='1'?'one built-in tab':height+' built-in tabs';
+    return `${width} Match the ${row} on each end to the sockets in the sidepieces. No separate connector pins are needed.`;
+  }
   if (series==='Gridfinity') {
     const grid=name.match(/Frame (\d+)x(\d+)/);
     return `The frame holds ${grid[1]}×${grid[2]} Gridfinity cells. Mount it across bracket arms with ${height} socket rows and space the hooks ${span} intervals apart. Face the stepped recesses up.`;
@@ -72,6 +130,8 @@ function companions(item,guide) {
     return {label:'Also in the '+guide.title+' kit',
       parts:buildList(guide,horizontal).filter(part=>part.file!==file)};
   }
+  const pins=holderConnectors.get(name);
+  if (pins) return {label:'Separate connectors',parts:[{file:'Accessories/4x10x8mm Pin.stl',quantity:pins}]};
   if (height && (/^Spacer /.test(series) || series.includes('locking spacers'))) {
     const parts=['Left','Right'].map(side=>({
       file:'Sidepieces/Flats/'+height+'x0 Flat '+side+'.stl',quantity:1
@@ -222,7 +282,9 @@ function inspectPart(item,entries) {
 function library(seriesId) {
   const search=selection;
   const system=systemFor(seriesId);
-  if(system) Object.assign(search,{q:'',family:'Centerpieces',group:system.series,height:'',span:'',page:0});
+  const series=seriesId==='new'?recentSeries:system?.series;
+  if(series) Object.assign(search,{q:'',family:'Centerpieces',group:series,height:'',span:'',page:0});
+  else if (search.group===recentSeries) Object.assign(search,{family:'All',group:'',page:0});
   const entries=libraryEntries();
   const types=['All','Centerpieces','Sidepieces','Quickhooks','Accessories','Saved'];
   const desc={
@@ -240,7 +302,7 @@ function library(seriesId) {
       <div><h1>Parts library</h1><p>Browse ${catalog.length} original and contributed STLs. Need a full set? <a href="#guides">Open build guides</a></p></div>
       <a href="${printableCommunity}" class="btn" target="_blank" rel="noopener">More on Printables ${icon('external',18)}</a>
     </div>
-    <div class="system-links"><strong>Other storage systems</strong>${storageSystems.map(s=>link('#home/'+s.id,s.name)).join('')}</div>
+    <div class="system-links"><strong>Explore</strong>${link('#parts/new',recentSeries)}${storageSystems.map(s=>link('#home/'+s.id,s.name)).join('')}</div>
     <div class="families" role="group" aria-label="Part type"></div>
     <p class="family-hint"></p>
     <div class="filters">
@@ -271,6 +333,7 @@ function library(seriesId) {
       ['span-filter','span','span',search.family==='Centerpieces'?'Any width':search.family==='Sidepieces'?'Any reach':'Width or reach']
     ]) {
       const options=[...new Set(current.map(item=>item[prop]).filter(Boolean))].sort(prop==='series'?byNumber:(a,b)=>Number(a)-Number(b));
+      if (field==='group' && current.some(item=>holderConnectors.has(item.name))) options.unshift(recentSeries);
       if (!options.includes(search[field])) search[field]='';
       const el=$('#'+id);
       el.disabled=!options.length;
@@ -285,14 +348,17 @@ function library(seriesId) {
     button.textContent=(button.getAttribute('aria-expanded')==='true'?'Hide filters':'Filter by series and size')+(filterCount?' ('+filterCount+')':'');
   }
   function update(page=0) {
-    if(system && search.group!==system.series && location.hash==='#parts/'+seriesId) history.replaceState(null,'','#parts');
+    if (search.group===recentSeries && location.hash!=='#parts/new') history.replaceState(null,'','#parts/new');
+    if (search.group!==recentSeries && location.hash==='#parts/new') history.replaceState(null,'','#parts');
+    if (system && search.group!==system.series && location.hash==='#parts/'+seriesId) history.replaceState(null,'','#parts');
     filterLabel();
-    if(system && !clearCards && search.group===system.series && window.matchMedia('(max-width:780px)').matches){
+    if(series && !clearCards && search.group===series && window.matchMedia('(max-width:780px)').matches){
       $('#mobile-filter').setAttribute('aria-expanded','true');
       filterLabel();
     }
     const query=normalizePart(search.q).trim().split(/\s+/);
-    const filtered=entries.filter(item=>inType(item) && (!search.group || item.series===search.group)
+    const inGroup=item=>search.group===recentSeries?holderConnectors.has(item.name):!search.group || item.series===search.group;
+    const filtered=entries.filter(item=>inType(item) && inGroup(item)
       && (!search.height || item.height===search.height) && (!search.span || item.span===search.span)
       && query.every(t=>/^\d+x\d+$/.test(t) && item.height
         ? item.height+'x'+item.span===t || (item.series==='Gridfinity' && item.title.endsWith('Frame '+t))

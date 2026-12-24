@@ -18,7 +18,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("repo", type=Path, nargs="?", default=render.repo)
 parser.add_argument("--resume", action="store_true")
 parser.add_argument("--meshes", action="store_true", help="Only regenerate the interactive geometry")
-parser.add_argument("--only", metavar="INDEX", type=int, help="Rebuild one catalog index")
+parser.add_argument("--only", metavar="INDEX", type=int, nargs="+", help="Rebuild specific catalog indices")
 parser.add_argument("--variant", default="cuda_ad_rgb")
 args = parser.parse_args()
 render.repo = args.repo
@@ -103,12 +103,37 @@ def thumbnail(path, i):
         x, y, z = x, z, -y
         tone = "panel"
     else:
-        x, y, z = x, z, -y
+        e = 32
+        name = Path(path).name
+        if name in {
+            "1x3 Clockwork 300mm Calipers.stl",
+            "1x3 Mitutoyo 500-196-30 Calipers.stl",
+            "1x4 Mitutoyo 500-785 Super Calipers.stl",
+            "3x2 Craftsman V20 Charger CMCB204-CK.stl",
+            "2x5 DeWalt DCB112 12-20V Charger.stl",
+        }:
+            # Back against the bed. On the calipers the long socket axis is Z.
+            a, e = 28, 20
+        elif name in {
+            "1x2 Wera Zyklop 8000 C 1-2in Comfort Ratchet.stl",
+            "2x3 DeWalt DCF850 1-4in Impact Driver.stl",
+            "2x3 FOTRIC TK5 Thermal Imager.stl",
+        }:
+            # Tabs along Y, tool opening toward negative X.
+            x, y, z = -y, z, -x
+        elif name in {
+            "1x2 Klein Tools 32313HD Ratcheting Screwdriver.stl",
+            "1x2 Titan 11332 Swivel Head Nano Ratchets.stl",
+            "4x3 DeWalt DCE592B GRABO Lifter.stl",
+        }:
+            # The slot opens toward the far edge of the bed.
+            x, y, z = -x, z, y
+        else:
+            x, y, z = x, z, -y
         if path == "Centerpieces/Tool_hooks/1x2 Wera 3-8 Zyklop Ratchet.stl":
             # Printed upside down. Roll around the viewing axis, keeping the slot forward.
             x, y = -x, -y
         tone = "white" if "Centerpieces/" in path else "blue"
-        e = 32
     m = np.stack([x, y, z], axis=-1)
     m -= (m.min((0, 1)) + m.max((0, 1))) * 0.5
     m *= 110 / np.max(m.max((0, 1)) - m.min((0, 1)))
@@ -124,10 +149,10 @@ def thumbnail(path, i):
 
 
 failed = []
-if args.only is not None and not 0 <= args.only < len(files):
+if args.only and any(not 0 <= i < len(files) for i in args.only):
     parser.error("Choose an index in catalog.js")
 for i, path in enumerate(files):
-    if args.only is not None and i != args.only:
+    if args.only and i not in args.only:
         continue
     if args.resume and (render.output / f"{i}.js").is_file() and (args.meshes or (render.output / f"{i}.webp").is_file()):
         continue
@@ -138,6 +163,6 @@ for i, path in enumerate(files):
     except Exception as err:
         print("Error", i, path, err, flush=True)
         failed.append(i)
-print("Finished", (1 if args.only is not None else len(files)) - len(failed), "previews. Failed indices", failed)
+print("Finished", (len(set(args.only)) if args.only else len(files)) - len(failed), "previews. Failed indices", failed)
 if failed:
     sys.exit(1)

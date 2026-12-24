@@ -66,8 +66,8 @@ function spacerViewer(container) {
       if (sign===1) path.push('h'+(-d.body));
     }
     const holes = d.centersY.flatMap(y => d.centersX.map(x =>
-      '<circle cx="'+x+'" cy="'+y+'" r="7.5" fill="var(--surface)" stroke="var(--blue)" stroke-width="1"/>'));
-    container.querySelector('.plan').innerHTML = '<svg viewBox="-4 -4 '+(d.length+8)+' '+(d.rise+8)+'" role="img" aria-label="Spacer face diagram"><path d="'+path.join(' ')+'Z" fill="var(--blue)"/>'+holes.join('')+'</svg>';
+      '<circle cx="'+x+'" cy="'+y+'" r="7.5" fill="var(--tint)" stroke="#60718a" stroke-width="0.65"/>'));
+    container.querySelector('.plan').innerHTML = '<svg viewBox="-4 -4 '+(d.length+8)+' '+(d.rise+8)+'" role="img" aria-label="Spacer face diagram"><path d="'+path.join(' ')+'Z" fill="#fff" stroke="#60718a" stroke-width="0.65"/>'+holes.join('')+'</svg>';
   }
 
   const viewer=assemblyView(container,'inspect',false,null,true);
@@ -83,7 +83,7 @@ function spacerViewer(container) {
         xyz[i+1]=-vertices[i+1];
         xyz[i+2]=-vertices[i+2];
       }
-      viewer.replace(singleModel(xyz,'blue',[-25,24]));
+      viewer.replace(singleModel(xyz,'white',[-25,24]));
     },
     destroy(){viewer?.dispose();}
   };

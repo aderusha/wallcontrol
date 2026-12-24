@@ -117,6 +117,24 @@ def exercise(page, url, root):
     page.wait_for_selector('.inspect .interactive')
     assert 'Center' in page.inner_text('#inspection-title')
     page.keyboard.press('Escape')
+    page.click('.system-links a[href="#parts/new"]')
+    page.wait_for_selector('#group option[value="New tool holders"]', state='attached')
+    page.wait_for_function("document.querySelector('#group').value === 'New tool holders'")
+    assert 'of 41 parts' in page.inner_text('#found')
+    page.fill('[aria-label="Search parts"]', 'DCE592B')
+    page.locator('.part-label button').first.click()
+    page.wait_for_selector('.inspect .interactive')
+    assert page.get_attribute('.inspect .tool-products a', 'href') == 'https://link.amazon/B0bekaxTT'
+    assert 'DCE592D1' in page.inner_text('.inspect .tool-products')
+    page.keyboard.press('Escape')
+    page.fill('[aria-label="Search parts"]', 'DWPW3000')
+    page.locator('.part-label button').first.click()
+    page.wait_for_selector('.inspect .interactive')
+    assert page.text_content('.inspect .matches button').strip() == '4× 4x10x8mm Pin'
+    page.keyboard.press('Escape')
+    page.click('#clear')
+    assert page.url.endswith('#parts')
+    assert page.input_value('#group') == ''
     for name, count in [('gridfinity', 22), ('honeycomb', 3)]:
         visit('home/' + name, f'#{name} .model-stage.interactive')
         scene = 'gridfinity-3x2' if name == 'gridfinity' else name
