@@ -90,7 +90,7 @@ The [screwdriver rack](index.html#builder/drivers) uses a flat plate and through
 
 ### Storage parts
 
-The [Gridfinity shelf](index.html#builder/gridfinity) counts cells **wide × deep** in the controls. The files follow the original naming order. For example, three cells across and two deep produce `4x6 Gridfinity Frame 2x3.stl`. Each cell measures 42 mm on center. Auto selects the smallest Wall Control span and reach that fit. A larger frame centers the same grid between the arms. Each shelf uses a two-row back and two flat-ended angle brackets. For a locking back, use the two outer holes below the shelf.
+The [Gridfinity shelf](index.html#builder/gridfinity) counts cells **wide × deep** in the controls. The files follow the original naming order. For example, three cells across and two deep produce `4x6 Gridfinity Frame 2x3.stl`. Each cell measures 42 mm on center. Auto selects the smallest Wall Control span and reach that fit. A larger frame centers the same grid between the arms. Choose a sidepiece height of two to eight rows. The back spacer and both flat-ended angle brackets use that height. The frame stays in the top arm sockets. On the default 3×2 shelf, switching from two rows to four changes the brackets from 2×4 to 4×4 and the back from 2×6 to 4×6. The same 4×6 bin frame fits both. For a locking back, use the two outer holes in the lowest row.
 
 * The 10.8 mm frame has a 6.05 mm floor. The rounded opening measures 36.3 mm across at the floor, 37.7 mm at Z = 6.85 to 8.65, and 41.5 mm at the top.
 * Each optional group of four holes is on a 26 mm square. Each hole has a 6.5 mm magnet recess 2.4 mm deep, a 3.5 mm through hole and an underside countersink opening to 8.5 mm.

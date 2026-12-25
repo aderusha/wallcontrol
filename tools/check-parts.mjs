@@ -217,7 +217,13 @@ function storageFit(c,extent,openings,volume){
     assert.equal(kit.count,piece.shelf?(c.locking?6:4):3);
     assert.equal(kit.notes.includes('2 x 8mm Lock Pin.stl'),kit.count===6);
     assert.ok(!kit.notes.includes(center.name));
-    for(const part of [left,center,right])assert.equal(part.tabThickness,c.tabThickness??2.2);
+    const height=c.height??2;
+    for(const part of [left,center,right]){
+      assert.equal(part.tabThickness,c.tabThickness??2.2);
+      assert.equal(part.height,height);
+      assert.equal(part.catches,Math.ceil(height/2));
+      assert.equal(part.reach,piece.shelf?piece.rows:0);
+    }
     for(const part of Object.values(kit.prints))assert.ok(DDD.stl(part.vertices).byteLength>84);
     const {parts,scenes}=DDDStorage.assembly(kit,c.panel==='horizontal',null);
     assert.equal(scenes.storage.length,kit.count);
@@ -233,12 +239,27 @@ function storageFit(c,extent,openings,volume){
         assert.ok(overlap(shifted,end)>1,piece.name+' missed a socket');
       }
     }
-    if(piece.shelf)assert.ok(overlap(plate,back[0])<.001);
+    if(piece.shelf){
+      const horizontal=c.panel==='horizontal';
+      const top=height*25.4-.2;
+      assert.ok(overlap(plate,back[0])<.001);
+      assert.ok(Math.abs(plate.boundingBox().min[1]-(top-6.25))<.001);
+      assert.ok(Math.abs(back[0].boundingBox().max[1]-top)<.001);
+      assert.equal(back[0].genus(),c.locking?piece.span*(height-Number(horizontal)):0);
+      const pins=scenes.storage.filter(([key])=>key==='8mm Lock Pin.stl');
+      assert.equal(pins.length,c.locking?2:0);
+      for(const [,,position] of pins)assert.equal(position[1],horizontal?25.3:12.6);
+    }
   }finally{for(const s of managed.splice(0))s.delete();}
 }
 storageFit(grid,[157.8,101.4,10.8],6,119391.87);
 storageFit({...grid,panel:'horizontal',wide:1,deep:1,tabThickness:1.5},[56.2,50.6,10.8],1);
-storageFit({...grid,holes:false,locking:false,reach:6,span:8},[208.6,152.2,10.8],6);
+storageFit({...grid,holes:false,locking:false,height:5,reach:6,span:8},[208.6,152.2,10.8],6);
+storageFit({...grid,height:4},[157.8,101.4,10.8],6,119391.87);
+for(const height of [3,6,7,8]){
+  storageFit({...grid,height,wide:1,deep:1,panel:height%2?'horizontal':'vertical'},[56.2,50.6,10.8],1);
+}
+for(const height of [1,2.5,9,NaN])assert.throws(()=>DDDStorage.kit(kernel,{...grid,height}),/Sidepiece height/);
 storageFit(tile,[107,101.4,8],14,40222.9);
 storageFit({...tile,height:1,span:2},[56.2,25.2,8],1);
 storageFit({...tile,height:5,span:7,tabThickness:2.5},[183.2,126.8,8],36);
@@ -249,4 +270,4 @@ for(const c of [{...grid,span:5},{...grid,reach:3},{...grid,wide:9},{...grid,dee
                 {...tile,span:15},{...tile,span:1},{...tile,height:0},{...tile,height:1.5}]){
   assert.throws(()=>DDDStorage.layout(c));
 }
-console.log(count,'custom part meshes, four single bays, a two-bay Center assembly and six storage kits passed.');
+console.log(count,'custom part meshes, four single bays, a two-bay Center assembly and storage kits at every bracket height passed.');

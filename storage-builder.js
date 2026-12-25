@@ -126,7 +126,8 @@ const DDDStorage=(()=>{
   }
 
   function kit(kernel,c,piece=make(kernel,c)){
-    const {shelf,span,rows}=piece, height=shelf?2:rows;
+    const {shelf,span,rows}=piece;
+    const height=shelf?integer(c.height??2,2,8,'Sidepiece height'):rows;
     const shape={kind:'side',height,style:shelf?'angle':'flat',reach:shelf?rows:0,
       tip:'flat',inverted:false,tabThickness:c.tabThickness};
     const prints={piece};
@@ -134,11 +135,12 @@ const DDDStorage=(()=>{
     const locking=shelf && c.locking;
     if(shelf){
       const back={height,width:span,locking,panel:c.panel};
-      prints.back={name:DDD.dimensions(back).name,vertices:DDD.mesh(back)};
+      const {name,rise}=DDD.dimensions(back);
+      prints.back={name,rise,vertices:DDD.mesh(back)};
     }
     const count=shelf?(locking?6:4):3;
     const steps=shelf?[
-      'Stand the back spacer between the uprights. Keep the bracket arms at the top.',
+      `Stand the ${height}×${span} back spacer between the uprights. Keep the bracket arms at the top.`,
       'Face the stepped bin seats up. Fit the frame tabs into the arms, then press the sides home.'
     ]:[
       'Face the print-bed side of the tile toward the steel panel.',
@@ -158,17 +160,19 @@ const DDDStorage=(()=>{
 
   function assembly({prints,locking},horizontal,pin){
     const {piece,left,right,back}=prints;
-    const {span,rows,shelf,extent:[length,rise]}=piece;
-    const halfGap=(span*pitch-2.2)/2, drop=shelf?0:3.1*(rows%2);
+    const {span,shelf,extent:[length,rise]}=piece;
+    // An odd-height sidepiece has a lower catch 3.1 mm below the upright.
+    const halfGap=(span*pitch-2.2)/2, drop=3.1*(left.height%2);
     function orient({vertices:v},map){
       const xyz=new Float32Array(v.length);
       for(let i=0;i<v.length;i+=3)xyz.set(map(v[i],v[i+1],v[i+2]),i);
       return xyz;
     }
+    // Mount the frame in the top arm sockets. The pins stay in the bottom row.
     const parts={
       left:orient(left,(x,y,z)=>[-halfGap-z,y-drop,x-10]),
       right:orient(right,(x,y,z)=>[halfGap+z,y-drop,right.extent[0]-x-10]),
-      piece:orient(piece,shelf?(x,y,z)=>[x-length/2,44.35+z,6.45+rise-y]:
+      piece:orient(piece,shelf?(x,y,z)=>[x-length/2,back.rise-6.25+z,6.45+rise-y]:
                               (x,y,z)=>[x-length/2,y,z+2.45])
     };
     const spread=Math.min(40,16+span*3);
@@ -178,7 +182,7 @@ const DDDStorage=(()=>{
       ['piece','white',[0,0,0],shelf?[0,44,9]:[0,0,0]]
     ];
     if(back){
-      parts.back=orient(back,(x,y,z)=>[x-length/2,50.6-y,6.25-z]);
+      parts.back=orient(back,(x,y,z)=>[x-length/2,back.rise-y,6.25-z]);
       actors.push(['back','white',[0,0,0],[0,0,0]]);
     }
     if(locking){

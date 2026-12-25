@@ -290,6 +290,8 @@ def exercise(page, url, root):
     page.click('[data-panel=vertical]')
     visit('builder/gridfinity', '.viewport.interactive')
     assert page.input_value('#wide') == '3' and page.input_value('#deep') == '2'
+    assert page.input_value('#height') == '2'
+    assert page.locator('#height option').count() == 7
     assert '2×6 locking back' in page.inner_text('#fit')
     for mode in ('part', 'parts', 'whole'):
         button = f'#storage-view [data-choice={mode}]'
@@ -309,12 +311,21 @@ def exercise(page, url, root):
             assert all(n in notes for n in files)
             if locking:
                 assert kit.read('8mm Lock Pin.stl') == (WEB / 'kits/8mm Lock Pin.stl').read_bytes()
+            return files
 
     download_storage(5, 'vertical', True)
+    page.select_option('#height', '4')
+    assert '4×4 angle brackets' in page.inner_text('#fit')
+    assert '4×6 locking back' in page.inner_text('#fit')
+    files = download_storage(5, 'vertical', True)
+    assert '4x6 Gridfinity Frame 2x3.stl' in files
+    assert '4x6 Locking Spacer - vertical.stl' in files
+    for hand in ['left', 'right']:
+        assert f'4x4 angle bracket {hand}.stl' in files
     page.click('#panel [data-choice=horizontal]')
     page.select_option('#tabThickness', '1.9')
-    download_part('[data-generate=center]', 'center - 1.9mm wall tabs')
-    download_part('[data-generate=back]', '2x6 Locking Spacer - horizontal')
+    download_part('[data-generate=center]', '4x4 angle bracket center - 1.9mm wall tabs')
+    download_part('[data-generate=back]', '4x6 Locking Spacer - horizontal')
     page.click('#back-type [data-choice=plain]')
     page.uncheck('#holes')
     page.click('.frame-options summary')
@@ -322,7 +333,7 @@ def exercise(page, url, root):
     assert page.is_disabled('#download') and page.is_disabled('#storage-zip')
     page.select_option('#span', '7')
     download_part('#download', '4x7 Gridfinity Frame 2x3 solid floor')
-    download_storage(4, 'horizontal')
+    assert '4x7 Spacer blank.stl' in download_storage(4, 'horizontal')
     visit('builder/honeycomb/6x8', '.viewport.interactive')
     assert '50 sockets' in page.inner_text('#feedback')
     assert page.input_value('#tabThickness') == '1.9'

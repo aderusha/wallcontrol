@@ -52,7 +52,7 @@ async function storageArchive(kit){
 }
 
 const storageState={
-  gridfinity:{wide:3,deep:2,holes:true,locking:true,reach:0,span:0},
+  gridfinity:{wide:3,deep:2,height:2,holes:true,locking:true,reach:0,span:0},
   honeycomb:{height:4,span:4}
 };
 
@@ -74,6 +74,12 @@ function storageBuilder(kind){
         ${panels()}
         ${shelf?`<div class="pair">${field('Cells wide','wide',1,wideMax())}${field('Cells deep','deep',1,4)}</div>
           ${toggle('holes','Magnet and screw holes')}
+          <label class="step-field" for="height">Sidepiece height
+            <select name="height" id="height">${Array.from({length:7},(_,i)=>{
+              const height=i+2, hooks=Math.ceil(height/2);
+              return `<option value="${height}" ${state.height===height?'selected':''}>${height} rows · ${hooks} ${hooks===1?'hook':'hooks'} per side</option>`;
+            }).join('')}</select>
+          </label>
           <strong>Back spacer</strong>
           ${choices('Back spacer',[['locking','Locking','lock'],['plain','Plain','front']],state.locking?'locking':'plain','back-type')}
           <details class="frame-options"><summary>Fit existing brackets</summary>
@@ -136,15 +142,15 @@ function storageBuilder(kind){
     return `<button class="btn" data-generate="${id}">${icon('down',17)} ${label} STL</button>`;
   }
   function showKit(){
-    const {piece:d}=kit.prints;
+    const {piece:d,left:{height}}=kit.prints;
     const {span,rows,extent,centers}=d;
     $('#model-title').textContent=d.title;
     const stats=[[partLabel+' size (mm)',extent.join(' × ')],[shelf?'Cells':'Sockets',centers.length],['Prints',kit.count]];
     $('#stats').innerHTML=stats.map(([key,value])=>`<div><span>${key}</span><strong>${value}</strong></div>`).join('');
-    const spec=shelf?`${rows}×${span} frame · 2×${rows} angle brackets · 2×${span} back`:`${centers.length} sockets · ${rows}×0 flat sidepieces`;
+    const spec=shelf?`${rows}×${span} frame · ${height}×${rows} angle brackets · ${height}×${span} back`:`${centers.length} sockets · ${rows}×0 flat sidepieces`;
     feedback.innerHTML=`<p class="hint">${spec}</p>`+
       (Math.max(...extent)>220?'<p class="warning">Check the full footprint against your print bed. Keep the scale at 100%.</p>':'');
-    $('#fit').textContent=shelf?`Use a left and right 2×${rows} angle bracket and a 2×${span} ${kit.locking?'locking':'plain'} back.${kit.locking?' Print two lock pins.':''}`:
+    $('#fit').textContent=shelf?`Use left and right ${height}×${rows} angle brackets and a ${height}×${span} ${kit.locking?'locking':'plain'} back.${kit.locking?' Print two lock pins.':''}`:
       `Use a left and right ${rows}×0 flat. The tile spans ${span} intervals. No back spacer or pins are needed.`;
     $('#sides').innerHTML=`<div class="side-set" role="group" aria-label="Matching sidepieces">${sideHands.map(([key,name])=>printButton(key,name)).join('')}</div>
       <p class="hint">${rowHint}. The single-bay kit leaves out the Center.</p>
@@ -167,7 +173,7 @@ function storageBuilder(kind){
     const c={...state,kind,panel:panel()};
     for(const el of inputs)c[el.name]=el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:Number(el.value);
     try{
-      const key=[kind,c.panel,c.span,c.height,c.wide,c.deep,c.holes,c.reach].join('/');
+      const key=[kind,c.panel,c.span,shelf?null:c.height,c.wide,c.deep,c.holes,c.reach].join('/');
       const piece=previous?.key===key?previous.piece:DDDStorage.make(kernel,c);
       const result=DDDStorage.kit(kernel,c,piece);
       const nextScene=DDDStorage.assembly(result,horizontal,pin);
@@ -226,7 +232,9 @@ function storageBuilder(kind){
     try{
       const archive=await storageArchive(snapshot);
       if(!closed){
-        saveBlob(archive,snapshot.prints.piece.title.replaceAll('×','x')+' - '+(snapshot.locking?pattern+' locking':'kit')+'.zip');
+        const {piece,left}=snapshot.prints;
+        const sides=piece.shelf&&left.height!==2?` - ${left.height}-row sides`:'';
+        saveBlob(archive,piece.title.replaceAll('×','x')+sides+' - '+(snapshot.locking?pattern+' locking':'kit')+'.zip');
         notice.textContent='';
       }
     }catch{
