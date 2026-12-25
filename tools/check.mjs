@@ -149,6 +149,12 @@ for (const build of builds) for(const hor of [false,true]) {
     for(let n=0;n<quantity;n++) bill.push(file.split('/').at(-1));
   }
   assert.deepEqual(scenes[id].map(actor=>actor[0]).sort(),bill.sort(),id);
+  if(build.id==='pliers'){
+    assert.equal(build.mount,'reversed');
+    for(const hand of ['Left','Right'])assert.ok(bill.includes('2x4 Angle Bracket Inverted Flat '+hand+'.stl'));
+    assert.ok(bill.includes('2x4 Spacer blank.stl'));
+  }
+  if(build.id==='ratchet')assert.equal(build.mount,'underside');
   if(build.id==='double'){
     const hero=hor?'hero-h':'hero';
     assert.deepEqual(scenes[hero].slice(1).map(actor=>actor[0]).sort(),bill,hero);
@@ -188,6 +194,8 @@ for (const actors of Object.values(scenes)) {
     assert.ok(xyz.length>0 && xyz.every(Number.isFinite));
     assert.ok(triangles.length>0 && triangles.length%3===0 && triangles.every(i=>i<xyz.length/3));
     assert.ok(['blue','white','panel'].includes(tone));
+    if(file==='4x10x8mm Pin.stl')assert.equal(tone,'white');
+    if(file==='8mm Lock Pin.stl')assert.equal(tone,'blue');
     assert.ok(base.concat(delta).every(Number.isFinite));
     return {geometry:{xyz,...modelBounds(xyz)},base,delta};
   });
@@ -207,6 +215,7 @@ for (let i=0;i<catalog.length;i++){
   assert.ok(src.startsWith('partGeometry(') && src.endsWith(');'));
   const packet=JSON.parse('['+src.slice(13,-2)+']');
   assert.equal(packet[0],i);
+  if(catalog[i].endsWith('/4x10x8mm Pin.stl'))assert.equal(packet[4],'white');
   const model=await new Promise(resolve=>{
     partRequests.set(i,{resolve});
     partGeometry(...packet);

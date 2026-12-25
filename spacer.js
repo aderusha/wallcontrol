@@ -82,14 +82,23 @@ const DDD = (() => {
       quad(...rect(xs[0],xs[1],0,rise,thickness));
     }
 
+    plateEdges(length,rise,options.height,thickness,quad,fan,band,xs,ys);
+    if (pos > out.length) throw new Error('Model exceeds buffer size.');
+    return out.subarray(0,pos);
+  }
+
+  // The storage builders fill the top and bottom up to this same tabbed rim.
+  // Spacers use a narrow band to join the thread tiles along the two sides.
+  function plateEdges(length,rise,height,thickness,quad,fan,band=0,xs=[],ys=[]) {
+    const left=projection, right=length-projection;
     const stops = [0];
-    for (let n=0; n<options.height; n++) stops.push(7.7+pitch*n,17.5+pitch*n);
+    for (let n=0; n<height; n++) stops.push(7.7+pitch*n,17.5+pitch*n);
     stops.push(rise);
     for (const sign of [-1,1]) {
       const x = sign < 0 ? left : right;
       const innerX = x-sign*band;
       // These two narrow strips reconcile the tab and bore row spacing.
-      for (const z of [0,thickness]) {
+      if (band) for (const z of [0,thickness]) {
         const loop = [...stops.map(y => [x,y,z]), ...ys.map(y => [innerX,y,z]).reverse()];
         if ((sign < 0) !== (z === 0)) loop.reverse();
         fan(loop,[(x+innerX)/2,rise/2,z]);
@@ -122,8 +131,7 @@ const DDD = (() => {
       if (y) loop.reverse();
       fan(loop,[length/2,y,thickness/2]);
     }
-    if (pos > out.length) throw new Error('Model exceeds buffer size.');
-    return out.subarray(0,pos);
+    return [...stops.map(y=>[right,y]), ...stops.map(y=>[left,y]).reverse()];
   }
 
   function stl(vertices) {
@@ -145,5 +153,5 @@ const DDD = (() => {
     }
     return buffer;
   }
-  return {dimensions, mesh, stl, thread};
+  return {dimensions, mesh, stl, thread, plateEdges};
 })();

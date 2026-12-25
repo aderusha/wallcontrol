@@ -214,12 +214,12 @@ const builds = [
   {
     "id":"ratchet", "title":"Milwaukee M12 ratchet", "category":"Power tools", "width":2,
     "description":"Hang a 3/8-inch M12 FUEL cordless ratchet by its head.",
-    "sides":"L_brackets/2x2 L Bracket Flat",
+    "sides":"L_brackets/2x2 L Bracket Flat", "mount":"underside",
     "parts":[["Centerpieces/Tool_hooks/2x2 Milwaukee 3-8 Cordless Ratchet",1,"Ratchet cradle"],
              ["Centerpieces/Spacer_perforated/2x2 Spacer perforated",1,"Back spacer"]],
     "steps":[
       "Check that your ratchet body fits between the two cheeks and its head rests on the shoulders.",
-      "Face the channel forward. Fit the cradle onto the arm sockets with the raised cheeks up. Place the perforated spacer upright at the back.",
+      "Face the channel forward with the flat print-bed face up and the cheeks hanging below the arms. Fit the side tabs into the arm sockets. Place the perforated spacer upright at the back.",
       "Press the opposite bracket onto both pieces. Seat the hanger two intervals across and slide the handle into the opening from the front."
     ]
   },
@@ -274,12 +274,12 @@ const builds = [
   {
     "id":"pliers", "title":"Large pliers organizer", "category":"Hand tools", "width":4,
     "description":"Separate four pairs of pliers in a deep divided rack.",
-    "sides":"Angle_brackets/4x4 Angle Bracket Flat",
+    "sides":"Angle_brackets/2x4 Angle Bracket Inverted Flat", "mount":"reversed",
     "parts":[["Centerpieces/Tool_hooks/4x4 Large Pliers Rack",1,"Four-pocket rack"],
-             ["Centerpieces/Spacer_blank/4x4 Spacer blank",1,"Back spacer"]],
+             ["Centerpieces/Spacer_blank/2x4 Spacer blank",1,"Back spacer"]],
     "steps":[
       "Check the width of the handles against the four pockets. Leave room above the rack to lift each tool out.",
-      "Face the openings up and the tall wall toward you. Line up all four tabs along each end with the upper row of arm sockets. Put the solid back between the uprights.",
+      "Fit the 2×4 back between the uprights. Keep the arms at the bottom and the hooks pointing up. Press the rack into the four sockets on each arm, with its tall wall toward the panel and the low edge facing you.",
       "Press the brackets onto the tabs evenly. Seat the hooks four intervals apart and try one pair of pliers before filling the remaining pockets."
     ]
   },

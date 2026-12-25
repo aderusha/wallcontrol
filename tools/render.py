@@ -128,7 +128,7 @@ def add(color, tri):
     objects.append((source if color in ("blue", "white") else None, color, tri))
 
 
-def sides(w, h, depth=0, gap=0, forward=0, kind="L", hook=False):
+def sides(w, h, depth=0, gap=0, forward=0, kind="L", hook=False, inverted=False):
     """Turn the flat print into a vertical bracket. The hook extends 10 mm behind Z=0."""
     for k in (-1, 1):
         label = "Left" if k < 0 else "Right"
@@ -137,6 +137,8 @@ def sides(w, h, depth=0, gap=0, forward=0, kind="L", hook=False):
             if not depth
             else f"{kind}_brackets/{h}x{depth} {kind} Bracket Flat "
         )
+        if inverted:
+            path = path.replace("Bracket Flat", "Bracket Inverted Flat")
         a = part(
             "Sidepieces/" + (path.replace("Flat ", "Hook ") if hook else path) + label
         )
@@ -319,7 +321,7 @@ def pegs(w, lift, e, extra=0):
     for k in (-1, 1):
         for row in range(2):
             add(
-                "blue",
+                "white",
                 np.stack(
                     [
                         y - 3.95 + k * ((w * 25.4 - 2.4) / 2 + extra + e * 10),
@@ -388,11 +390,12 @@ def recipe(build, e, horizontal):
     kind = side.split("_")[0]
     top = h * 25.4 - 4.55  # top horizontal socket center
     # Several racks have a full nominal span, or a lip 0.1 mm wider at each end.
-    extra = 0.1 if layout in ("caliper", "pinned") or build["id"] in ("ratchet", "irwin") else 0
+    extra = 0.1 if layout in ("caliper", "pinned") or build["id"] in ("ratchet", "irwin", "pliers") else 0
     # Give the deep six-cell frame enough separation to expose the lock
     # holes and both drives when seen from above.
     six_cell = build["id"] == "gridfinity-3x2"
-    sides(w, h, depth, kind=kind, gap=extra + (34 if six_cell else 23) * e)
+    inverted = " Inverted " in side
+    sides(w, h, depth, kind=kind, gap=extra + (34 if six_cell else 23) * e, inverted=inverted)
     if build.get("lock"):
         back(w, h, True, horiz=horizontal)
         # Keep the drive accessible from the front, under the cradle.
@@ -416,12 +419,15 @@ def recipe(build, e, horizontal):
         add("white", np.stack([x, y + top - 20.85 + lift, z + 6.45 + reach], -1))
         u, v, q = part("Accessories/4x10").transpose(2, 0, 1)
         for side in (-1, 1):
-            add("blue", np.stack([v - 3.95 + side * (37 + 11 * e),
+            add("white", np.stack([v - 3.95 + side * (37 + 11 * e),
                                   q - 1.95 + top + lift, u - 4.95 + 19.05 + reach], -1))
     else:
-        # The rack prints underside down. Align the actual 1.9 mm tab center
-        # with the upper row, allowing a free rear socket for T-handles.
-        base = top - 1.9 + (68 if six_cell else 29) * e
+        # Rotate the print about its tab centerline so the sockets stay engaged.
+        if build.get("mount") == "reversed":
+            x, y = -x, y.max() - y
+        elif build.get("mount") == "underside":
+            x, z = -x, 3.8 - z
+        base = (4.35 if inverted else top) - 1.9 + (68 if six_cell else 29) * e
         rear = 6.45 + build.get("offset", 0) * 25.4 + 9 * e
         add("white", np.stack([x, base + z, rear + y.max() - y], -1))
         if layout == "tray":

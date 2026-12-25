@@ -88,11 +88,23 @@ The [U-hook](index.html#builder/hook) uses a 6.15 mm plate. Depth runs from the 
 
 The [screwdriver rack](index.html#builder/drivers) uses a flat plate and through holes. Diameters vary linearly from largest at the back to smallest at the front. A single hole uses the larger size. The keepout is the radial distance from the straight shaft hole, including the chamfer. Each hole has a 45° chamfer on top by default, 1.5 mm deep and 1.5 mm wide. Adjust it from 0 to 6 mm in 0.1 mm steps, keeping it smaller than the keepout. Set it to 0 to turn it off. A chamfer of C increases the top diameter by 2 × C while preserving the hole centers, shaft diameters and flat underside. For a shaft hole of 8 mm and handle diameter of 28 mm, enter at least (28 − 8) / 2 = 10 mm and add any desired clearance. Rows have rectangular cells sized for this space. Auto tries one through eight balanced rows and favors compact footprints. Reach and span overrides let a plate fit an existing pair of sidepieces. Confirm the largest handles clear the wall and each other before committing to a print.
 
+### Storage parts
+
+The [Gridfinity shelf](index.html#builder/gridfinity) counts cells **wide × deep** in the controls. The files follow the original naming order. For example, three cells across and two deep produce `4x6 Gridfinity Frame 2x3.stl`. Each cell measures 42 mm on center. Auto selects the smallest Wall Control span and reach that fit. A larger frame centers the same grid between the arms. Each shelf uses a two-row back and two flat-ended angle brackets. For a locking back, use the two outer holes below the shelf.
+
+* The 10.8 mm frame has a 6.05 mm floor. The rounded opening measures 36.3 mm across at the floor, 37.7 mm at Z = 6.85 to 8.65, and 41.5 mm at the top.
+* Each optional group of four holes is on a 26 mm square. Each hole has a 6.5 mm magnet recess 2.4 mm deep, a 3.5 mm through hole and an underside countersink opening to 8.5 mm.
+* Six cells across fit the stock ten-interval span with only 0.05 mm at the outer edge of the top taper. Choose a span of eleven for a wider rim. At fourteen intervals the generated part uses standard 3.9 mm end tabs for 361 mm overall. The eight-cell-wide original measures 360 mm with 3.4 mm tabs.
+
+The [Honeycomb wall](index.html#builder/honeycomb) counts **height × span** on Wall Control. A 4×4 tile has 14 sockets, a 6×6 has 39 and a 6×8 has 50. The 8 mm tile fits between matching flat sidepieces. Its print-bed face goes against the panel. Socket centers repeat every 23.6 mm up a column. Alternate columns shift by 11.8 mm. Each hexagon measures 22 mm across flats at the back through Z = 2, 20 mm from Z = 2.9 to 7.5, and 20.8 mm at the front. The generator leaves complete sockets around the perimeter.
+
+The one-cell Gridfinity frame and 4×4 Honeycomb tile were checked against their SketchUp components. The generated 3×2 frame and the three catalog tile sizes each differed from their stock STL by less than 0.06% of its volume, counting differences in either direction. The storage kit checks verify socket counts and fit using the same geometry as the animated assemblies.
+
 ### Generator checks
 
 The browser uses the same triangle coordinates for preview and binary STL output. The preview applies a rigid rotation to show the part in use. The generator checks include edge pairing, tab engagement, interference and hole spacing. The full sidepiece sweep covers 1,800 standard configurations. Extra checks read the exported Z range for all eleven wall tab sizes across the three hands and four profiles. The connected row is tested for interference and tab engagement at 1.5, 2.2 and 2.5 mm. The first comparison against five original STL exports used the 1×0 left flat, 7×0 center flat, 2×2 flat-ended L and angle left brackets and the 2×2 30 mm U-hook. After aligning their bounding boxes, the volume in one mesh but not the other was under 0.005% of the reference volume in each case. This comparison applies only to those five examples.
 
-Eleven sample generator outputs sliced in PrusaSlicer 2.9.7 at 0.2 mm layer height with four Classic perimeters and supports off. Physical fit, sag and load capacity still need testing, especially on long arms and wide shelves.
+Eleven sample generator outputs and all the parts from three custom Gridfinity kits and two custom Honeycomb kits sliced in PrusaSlicer 2.9.7 at 0.2 mm layer height with four Classic perimeters and supports off. Physical fit, sag and load capacity still need testing, especially on long arms and wide shelves.
 
 ## Guide-specific fit notes
 
@@ -103,13 +115,15 @@ These recipes use the sockets in the printable files. Check the actual model whe
 | [150 mm calipers](index.html#build/calipers) | The cradle has a single socket per end. Print two rectangular connectors, despite the older tool-hook guide listing four. The vertical version uses 2×1 flat L brackets and a 2×3 lock. On horizontal panels the 3×2 angle brackets and 3×3 lock put the bottom hole below the cradle within reach of a square drive. Use the arm sockets closest to the wall. |
 | [Halder SECURAL](index.html#build/mallet) | The `3x1 Halder Secural.stl` saddle measures 81.6 across its tab tips and has two tabs per end. Use two-unit arms with a 2×3 back. |
 | [Knipex pliers wrenches](index.html#build/knipex) | The `1x3` block has two sockets on each end. Fit four loose pins and two 2×0 flats. |
+| [Large pliers organizer](index.html#build/pliers) | Fit a 4×4 rack to the lower arms of inverted 2×4 angle brackets. The tall wall faces the panel. The uprights take a 2×4 back. |
+| [Milwaukee M12 ratchet](index.html#build/ratchet) | Rotate the printed cradle 180° around its Y axis. The channel opens forward and the cheeks hang below the arms. |
 | [Wera T-handles](index.html#build/tkeys) | Fit the two rows of rack tabs in the outer sockets of the three-unit arms. Leave one interval clear at the back for handle clearance. |
 | [Lift-out caddy](index.html#build/bench) | Only the shallow locating tray attaches to the arms. The eight-pocket block rests inside the tray. |
 | [Belt clip rail](index.html#build/clips) | The horizontal kit needs a second row in its lock. It uses 4×0 flats in place of the vertical kit's 3×0 flats. Both kits use four loose connectors. |
 | [Gridfinity locking shelf](index.html#build/gridfinity-3x2) | The 4×6 frame is four Wall Control units deep and spans six intervals. Its 2×3 suffix means two rows of three cells. Use 2×4 angle brackets and the 2×6 locking spacer for the selected panel. Seat two pins below the frame. |
 | [Quickhook](index.html#build/quickhook) | This two-piece assembly uses the standard press-fit retainer with the medium 2-inch hook. It occupies a single slot. |
 
-The caliper, Knipex, Irwin and M12 ratchet models have a full nominal width or an extra lip. Their guide assemblies allow another 0.1 mm per side to clear it. The display uses rigid parts in the supplied scale. It does not stretch the back spacer or change its tabs.
+The caliper, Knipex, Irwin, large pliers and M12 ratchet models have a full nominal width or an extra lip. Their guide assemblies allow another 0.1 mm per side to clear it. The display uses rigid parts in the supplied scale. It does not stretch the back spacer or change its tabs.
 
 The homepage uses a cropped panel. In the 2×1 hook bracket the gap for the steel is 1.4 mm. The 1.5875 mm reference sheet would intersect the modeled hook, so the illustration uses the 1.4 mm opening. It centers the two blades on the slots and takes up the 0.1 mm thread offset by shifting the spacer right. The tapered tips enter the round holes with the heads 0.2 mm proud, following the helix. These are display positions. Check actual seating and stop when the tips engage.
 
@@ -137,9 +151,9 @@ The seven displaced exports produced no layers in the original PrusaSlicer CLI c
 
 Each edge now has exactly two triangles meeting in opposite directions. The largest measured difference in any overall dimension across these 11 STLs was under 0.00001 mm. The Wera 3/8 Zyklop uses a separate preview rotation and retains the original print orientation in the STL.
 
-The mesh conversion checks that simplification changes the bounding box by at most 0.0001 mm and the volume by less than 0.01 mm³. All 66 distinct kit STLs passed the PrusaSlicer 2.9.7 manifold check and produced G-code at 0.2 mm layer height, four Classic perimeters and supports off. The top layers agreed with the part heights within one layer.
+The mesh conversion checks that simplification changes the bounding box by at most 0.0001 mm and the volume by less than 0.01 mm³. All 70 distinct guide kit STLs passed the PrusaSlicer 2.9.7 manifold check and produced G-code at 0.2 mm layer height, four Classic perimeters and supports off. The top layers agreed with the part heights within one layer.
 
-The fit test checks 32 assembled kits using the full STL geometry. It tests for a connected set of parts with less than 0.15 mm between neighbors, two mates per loose connector and under 0.05 mm³ intersection per pair to accommodate export rounding. The largest observed overlap was 0.0383 mm³. This test cannot establish load capacity or real-world friction.
+The fit test checks 32 assembled kits using the full STL geometry. It tests for a connected set of parts with less than 0.15 mm between neighbors, two mates per loose connector and under 0.05 mm³ intersection per pair to accommodate export rounding. The largest observed overlap was under 0.039 mm³. This test cannot establish load capacity or real-world friction.
 
 ## Printing and fit
 

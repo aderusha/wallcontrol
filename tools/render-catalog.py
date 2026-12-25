@@ -91,12 +91,14 @@ def thumbnail(path, i):
         a, e = 26, 19
         if "/Flats/" in path:
             a = 55
+    elif Path(path).name == "4x10x8mm Pin.stl":
+        x, y, z = x, z, -y
+        tone = "white"
     elif "Lock Pin" in path:
         x, y, z = x, -y, -z
-    elif path.startswith(
-        ("Centerpieces/Spacer", "Centerpieces/Locking", "Centerpieces/Honeycomb")
-    ):
-        x, y, z = x, -y, -z
+    elif path.startswith(("Centerpieces/Spacer", "Centerpieces/Locking", "Centerpieces/Honeycomb")):
+        if not path.startswith("Centerpieces/Honeycomb"):
+            x, y, z = x, -y, -z
         a, e = 28, 20
         tone = "white"
     elif "Wall Control Panel" in path:
@@ -122,6 +124,7 @@ def thumbnail(path, i):
             # Tabs along Y, tool opening toward negative X.
             x, y, z = -y, z, -x
         elif name in {
+            "4x4 Large Pliers Rack.stl",
             "1x2 Klein Tools 32313HD Ratcheting Screwdriver.stl",
             "1x2 Titan 11332 Swivel Head Nano Ratchets.stl",
             "4x3 DeWalt DCE592B GRABO Lifter.stl",
@@ -130,7 +133,7 @@ def thumbnail(path, i):
             x, y, z = -x, z, y
         else:
             x, y, z = x, z, -y
-        if path == "Centerpieces/Tool_hooks/1x2 Wera 3-8 Zyklop Ratchet.stl":
+        if name in {"1x2 Wera 3-8 Zyklop Ratchet.stl", "2x2 Milwaukee 3-8 Cordless Ratchet.stl"}:
             # Printed upside down. Roll around the viewing axis, keeping the slot forward.
             x, y = -x, -y
         tone = "white" if "Centerpieces/" in path else "blue"

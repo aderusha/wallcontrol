@@ -195,6 +195,7 @@ function inspectPart(item,entries) {
   const mates=(variants.center?[variants.left,variants.right]:[opposite])
     .filter(next=>next && file!==next && catalog.includes(next) && !matches?.some(m=>m.file===next));
   const sideFile=item.family==='Sidepieces'?file:matches?.find(m=>m.file.startsWith('Sidepieces/'))?.file;
+  const frame=name.match(/Gridfinity Frame (\d+)x(\d+)/);
   const github=repo+'/blob/'+revision+'/'+file.split('/').map(encodeURIComponent).join('/');
   const dialog=document.createElement('dialog');
   dialog.className='inspect';
@@ -221,6 +222,8 @@ function inspectPart(item,entries) {
         <p class="source-name">STL file · ${esc(name)}</p>
         ${kitRepairs[file]?`<p>${repairNote(file)}</p><a class="btn primary" href="${kitFile(file)}" download>${icon('down')} Download print copy</a>`:''}
         <a href="${originalFile(file)}" data-original download class="btn${kitRepairs[file]?'':' primary'}">${icon('down')} Download ${kitRepairs[file]?'pre-repair ':''}STL</a>
+        ${frame?link('#builder/gridfinity/'+frame[2]+'x'+frame[1],'Customize this shelf'):''}
+        ${item.series==='Honeycomb Storage Wall'?link('#builder/honeycomb/'+height+'x'+span,'Customize this tile'):''}
         ${file===generatedSpacer?link('#builder/3x14','Customize this spacer'):''}
         ${/^Sidepieces\/(Flats|L_brackets|Angle_brackets|Square_brackets)\//.test(file)?link('#builder/side','Design a sidepiece'):''}
         ${item.series==='U hooks'?link('#builder/hook','Size a single U-hook'):''}

@@ -313,7 +313,7 @@ function guide(b) {
           <div class="model-frame"><div id="guide-model"></div>${orbitCanvas}</div>
           ${modelSwitch(false)}
         </div>
-        <p class="model-key"><span></span> ${quick?'Hook':(b.lock||connectors?'Sidepieces &amp; pins':'Sidepieces')} <span></span> ${quick?'Retainer':'Centerpieces'}</p>
+        <p class="model-key"><span></span> ${quick?'Hook':(b.lock?'Sidepieces &amp; lock pins':'Sidepieces')} <span></span> ${quick?'Retainer':(connectors?'Centerpieces &amp; connectors':'Centerpieces')}</p>
         <p class="model-tip"><span>Scroll to zoom after clicking the model. Shift-drag to pan. Double-click to reset.</span><span>Pinch to zoom. Drag with two fingers to pan.</span></p>
       </div>
       <div class="detail-right">
@@ -322,7 +322,7 @@ function guide(b) {
           `<p class="universal">${icon('check')} Fits vertical and horizontal panels</p>`}
         <div id="kit"></div>
         ${toolPanel(buildList(b,horizontal).map(p=>p.file))}
-        ${system?`<div class="system-sources">${link('#home/'+system.id,'How '+system.name+' works')}${systemSources(system)}</div>`:''}
+        ${system?`<div class="system-sources">${link('#builder/'+system.id,system.id==='gridfinity'?'Size a custom shelf':'Size a custom tile')}${link('#home/'+system.id,'How '+system.name+' works')}${systemSources(system)}</div>`:''}
         <h2>Assembly</h2>
         <ol class="sequence">${b.steps.map(s=>'<li>'+s+'</li>').join('')}</ol>
         <p class="note">${icon('info')}<span>Print in millimeters at 100% in the supplied orientations. ${b.lock?'Use a ¼-inch square drive and stop once the pin engages. ':''}<a href="#reference/printing">Printing tips</a></span></p>
@@ -380,6 +380,7 @@ function builderView(label) {
 }
 
 function builder(preset) {
+  if(['gridfinity','honeycomb'].includes(preset))return storageBuilder(preset);
   if(['side','hook','drivers'].includes(preset)) return customBuilder(preset);
   const previousPanel=horizontal;
   let panelChanged=false;

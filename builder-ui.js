@@ -4,7 +4,9 @@ const makerModes={
   spacer:['Spacer','Size a plain or locking back for the hooks on your panel.'],
   side:['Sidepiece','Match the height to the back spacer and the reach to the depth of the centerpiece.'],
   hook:['U-hook','Set the opening and the distance from the front edge to the back of the cutout.'],
-  drivers:['Screwdriver rack','Enter shaft hole diameters. The largest holes go at the back.']
+  drivers:['Screwdriver rack','Enter shaft hole diameters. The largest holes go at the back.'],
+  gridfinity:['Gridfinity shelf','Size a shelf for your bins in 42 mm cells. The builder matches the frame to the wall slots.'],
+  honeycomb:['Honeycomb wall','Choose a tile size in Wall Control units. The builder fits complete Honeycomb Storage Wall sockets between the sides.']
 };
 function builderIntro(kind){
   return `${intro('Part builder',makerModes[kind][1])}
@@ -117,19 +119,28 @@ function loadSolid(){
   return loadingSolid;
 }
 
+function rangeOptions(max,current=0){
+  return Array.from({length:max+1},(_,i)=>`<option value="${i}" ${current===i?'selected':''}>${i||'Auto'}</option>`).join('');
+}
+
+function makerFields(state){
+  const field=(label,key,min,max,step=1)=>`<div class="step-field"><label for="${key}">${label}</label>
+    <div class="stepper"><button data-step="-1" aria-label="Decrease ${label}">${icon('minus')}</button>
+    <input id="${key}" name="${key}" type="number" inputmode="${step===1?'numeric':'decimal'}" min="${min}" max="${max}" step="${step}" value="${state[key]}" required>
+    <button data-step="1" aria-label="Increase ${label}">${icon('plus')}</button></div></div>`;
+  const pick=(label,key,max)=>`<label class="step-field">${label}<select id="${key}" name="${key}">${rangeOptions(max,state[key])}</select></label>`;
+  const options=(label,key,list)=>`<strong>${label}</strong>${choices(label,list,state[key],key)}`;
+  const toggle=(key,label)=>`<label class="check"><input type="checkbox" id="${key}" name="${key}" ${state[key]?'checked':''}>${label}</label>`;
+  return {field,pick,options,toggle};
+}
+
 function customBuilder(kind){
   const side=kind==='side', hook=kind==='hook', rack=kind==='drivers', state=makerState[kind];
   if(rack) state.chamfer??=DDDParts.driverChamfer.standard;
   const size=location.hash.split('/')[2]?.match(/^([1-8])x([0-8])$/);
   if(side&&size) Object.assign(state,{height:Number(size[1]),reach:Number(size[2])||2,
     style:size[2]==='0'?'flat':'l',tip:'flat',hand:'left',inverted:false});
-  const field=(label,key,min,max,step=1)=>`<div class="step-field"><label for="${key}">${label}</label>
-    <div class="stepper"><button data-step="-1" aria-label="Decrease ${label}">${icon('minus')}</button>
-    <input id="${key}" name="${key}" type="number" inputmode="${step===1?'numeric':'decimal'}" min="${min}" max="${max}" step="${step}" value="${state[key]}" required>
-    <button data-step="1" aria-label="Increase ${label}">${icon('plus')}</button></div></div>`;
-  const pick=(label,key,max)=>`<label class="step-field">${label}<select id="${key}" name="${key}">${Array.from({length:max+1},(_,i)=>`<option value="${i}" ${state[key]===i?'selected':''}>${i||'Auto'}</option>`).join('')}</select></label>`;
-  const options=(label,key,list)=>`<strong>${label}</strong>${choices(label,list,state[key],key)}`;
-  const toggle=(key,label)=>`<label class="check"><input type="checkbox" id="${key}" name="${key}" ${state[key]?'checked':''}>${label}</label>`;
+  const {field,pick,options,toggle}=makerFields(state);
 
   main.innerHTML=`<section class="wrap page builder">
     ${builderIntro(kind)}
@@ -268,7 +279,7 @@ function customBuilder(kind){
     choosePanel(value);
     $('#home-panel').innerHTML=homePanelLabel();
     const span=$('#width'),selected=Number(span.value);
-    span.innerHTML=Array.from({length:horizontal?32:15},(_,n)=>`<option value="${n}">${n||'Auto'}</option>`).join('');
+    span.innerHTML=rangeOptions(horizontal?31:14);
     span.value=selected<=span.options.length-1?selected:0;
     refresh();
   });

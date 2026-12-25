@@ -6,6 +6,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 from urllib.parse import urlsplit
+from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 
@@ -285,8 +286,54 @@ def exercise(page, url, root):
     assert '3x0%20Flat%20Center.stl' in page.get_attribute('#sides a[download]:nth-child(2)', 'href')
     visit('home', '.hero-visual.interactive')
     assert 'Horizontal' in page.inner_text('#home-panel')
+    page.click('#home-panel')
+    page.click('[data-panel=vertical]')
+    visit('builder/gridfinity', '.viewport.interactive')
+    assert page.input_value('#wide') == '3' and page.input_value('#deep') == '2'
+    assert '2×6 locking back' in page.inner_text('#fit')
+    for mode in ('part', 'parts', 'whole'):
+        button = f'#storage-view [data-choice={mode}]'
+        page.click(button)
+        assert page.get_attribute(button, 'aria-pressed') == 'true'
+
+    def download_storage(count, pattern, locking=False):
+        with page.expect_download() as result:
+            page.click('#storage-zip')
+        with ZipFile(result.value.path()) as kit:
+            assert kit.testzip() is None
+            files = [n for n in kit.namelist() if n.endswith('.stl')]
+            assert len(files) == count and not any('center' in n.lower() for n in files)
+            notes = kit.read('PRINT LIST.txt').decode()
+            assert f'Panel pattern · {pattern}' in notes
+            assert ('2 x 8mm Lock Pin.stl' in notes) == locking
+            assert all(n in notes for n in files)
+            if locking:
+                assert kit.read('8mm Lock Pin.stl') == (WEB / 'kits/8mm Lock Pin.stl').read_bytes()
+
+    download_storage(5, 'vertical', True)
+    page.click('#panel [data-choice=horizontal]')
+    page.select_option('#tabThickness', '1.9')
+    download_part('[data-generate=center]', 'center - 1.9mm wall tabs')
+    download_part('[data-generate=back]', '2x6 Locking Spacer - horizontal')
+    page.click('#back-type [data-choice=plain]')
+    page.uncheck('#holes')
+    page.click('.frame-options summary')
+    page.select_option('#span', '5')
+    assert page.is_disabled('#download') and page.is_disabled('#storage-zip')
+    page.select_option('#span', '7')
+    download_part('#download', '4x7 Gridfinity Frame 2x3 solid floor')
+    download_storage(4, 'horizontal')
+    visit('builder/honeycomb/6x8', '.viewport.interactive')
+    assert '50 sockets' in page.inner_text('#feedback')
+    assert page.input_value('#tabThickness') == '1.9'
+    page.fill('#height', '4')
+    page.fill('#span', '4')
+    download_part('#download', '4x4 Honeycomb Storage Wall')
+    assert '14 sockets' in page.inner_text('#feedback')
+    download_part('[data-generate=center]', '4x0 flat center - 1.9mm wall tabs')
+    download_storage(3, 'horizontal')
     assert not failures, failures
-    print(f'Chrome passed at {url} with {builds} guides, storage systems, tool links, four builders, ZIP and STL downloads.')
+    print(f'Chrome passed at {url} with {builds} guides, storage systems, tool links, six builders, ZIP and STL downloads.')
 
 
 def main():

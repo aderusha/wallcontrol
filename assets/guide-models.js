@@ -66,17 +66,16 @@ const guideModels = {
   "2x6 Wera HexPlus T-Handle Metric.stl": 62,
   "3x1 Halder Secural.stl": 63,
   "2x5 Irwin Pliers Crimper Stripper.stl": 64,
-  "4x4 Angle Bracket Flat Left.stl": 65,
-  "4x4 Angle Bracket Flat Right.stl": 66,
-  "4x4 Spacer blank.stl": 67,
+  "2x4 Angle Bracket Inverted Flat Left.stl": 65,
+  "2x4 Angle Bracket Inverted Flat Right.stl": 66,
+  "2x4 Spacer blank.stl": 67,
   "4x4 Large Pliers Rack.stl": 68,
-  "2x4 Spacer blank.stl": 69,
-  "2x4 2x 42.5mm U hooks.stl": 70,
-  "2x4 Angle Bracket Flat Left.stl": 71,
-  "2x4 Angle Bracket Flat Right.stl": 72,
-  "2x6 Locking Spacer.stl": 73,
-  "4x6 Gridfinity Frame 2x3.stl": 74,
-  "2x6 Locking Spacer for horizontal Wall Control.stl": 75
+  "2x4 2x 42.5mm U hooks.stl": 69,
+  "2x4 Angle Bracket Flat Left.stl": 70,
+  "2x4 Angle Bracket Flat Right.stl": 71,
+  "2x6 Locking Spacer.stl": 72,
+  "4x6 Gridfinity Frame 2x3.stl": 73,
+  "2x6 Locking Spacer for horizontal Wall Control.stl": 74
  },
  "scenes": {
   "hero": [
@@ -386,7 +385,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      -36.899999,
      38.000012,
@@ -400,7 +399,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      -36.899999,
      63.400012,
@@ -414,7 +413,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      36.900001,
      38.000012,
@@ -428,7 +427,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      36.900001,
      63.400012,
@@ -514,7 +513,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      -36.899999,
      63.400012,
@@ -528,7 +527,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      -36.899999,
      88.800012,
@@ -542,7 +541,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      36.900001,
      63.400012,
@@ -556,7 +555,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      36.900001,
      88.800012,
@@ -962,7 +961,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      -24.199999,
      12.600012,
@@ -976,7 +975,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      -24.199999,
      38.000012,
@@ -990,7 +989,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      24.200001,
      12.600012,
@@ -1004,7 +1003,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      24.200001,
      38.000012,
@@ -1120,7 +1119,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      -36.999999,
      46.25,
@@ -1135,7 +1134,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      37.000001,
      46.25,
@@ -1222,7 +1221,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      -36.999999,
      71.65,
@@ -1237,7 +1236,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      37.000001,
      71.65,
@@ -1584,7 +1583,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      -36.999999,
      12.600012,
@@ -1598,7 +1597,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      -36.999999,
      38.000012,
@@ -1612,7 +1611,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      37.000001,
      12.600012,
@@ -1626,7 +1625,7 @@ const guideModels = {
    ],
    [
     "4x10x8mm Pin.stl",
-    "blue",
+    "white",
     [
      37.000001,
      38.000012,
@@ -2063,7 +2062,7 @@ const guideModels = {
     "white",
     [
      0.0,
-     56.95,
+     35.55,
      31.750003
     ],
     [
@@ -2307,11 +2306,11 @@ const guideModels = {
   ],
   "pliers": [
    [
-    "4x4 Angle Bracket Flat Left.stl",
+    "2x4 Angle Bracket Inverted Flat Left.stl",
     "blue",
     [
-     -56.45,
-     54.0,
+     -56.55,
+     28.599998,
      48.974998
     ],
     [
@@ -2321,11 +2320,11 @@ const guideModels = {
     ]
    ],
    [
-    "4x4 Angle Bracket Flat Right.stl",
+    "2x4 Angle Bracket Inverted Flat Right.stl",
     "blue",
     [
-     56.45,
-     54.0,
+     56.55,
+     28.599998,
      48.974998
     ],
     [
@@ -2335,11 +2334,11 @@ const guideModels = {
     ]
    ],
    [
-    "4x4 Spacer blank.stl",
+    "2x4 Spacer blank.stl",
     "white",
     [
      0.0,
-     50.7,
+     25.300293,
      3.175
     ],
     [
@@ -2353,7 +2352,7 @@ const guideModels = {
     "white",
     [
      0.0,
-     138.749998,
+     46.049998,
      57.150001
     ],
     [

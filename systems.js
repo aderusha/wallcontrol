@@ -33,7 +33,7 @@ function systemSections(){
       ${systemGuide(sys).lock?`<button data-system-panel aria-haspopup="dialog">${homePanelLabel()}</button>`:''}
       <div class="actions"><a class="btn primary" href="#build/${systemGuide(sys).id}">${sys.action} ${icon('arrow',18)}</a>
       <a class="btn" href="#parts/${sys.id}">Browse ${systemParts(sys).length} ${sys.unit}</a></div>
-      <div class="system-sources">${systemSources(sys)}</div>
+      <div class="system-sources">${link('#builder/'+sys.id,sys.id==='gridfinity'?'Size a custom shelf':'Size a custom tile')}${systemSources(sys)}</div>
     </div>
     <div class="model-stage blueprint" data-system="${sys.id}" role="group" aria-label="${sys.name} example">
       ${assemblyTools()}

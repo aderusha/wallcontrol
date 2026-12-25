@@ -1,15 +1,15 @@
-// Standalone checks for the three custom builders. Use --all for all 1,800 sides.
+// Standalone checks for the custom builders. Use --all for all 1,800 sides.
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {runInThisContext} from 'node:vm';
 import assert from 'node:assert/strict';
-for(const name of ['catches','parts-builder']){
+for(const name of ['catches','parts-builder','storage-builder']){
   runInThisContext(readFileSync(new URL('../'+name+'.js',import.meta.url),'utf8'));
 }
 if(!runInThisContext("typeof DDD !== 'undefined'")){
   for(const name of ['thread','spacer'])runInThisContext(readFileSync(new URL('../'+name+'.js',import.meta.url),'utf8'));
 }
-const {DDDParts,DDD}=runInThisContext('({DDDParts,DDD})');
+const {DDDParts,DDD,DDDStorage}=runInThisContext('({DDDParts,DDD,DDDStorage})');
 createRequire(import.meta.url)('../assets/manifold.js');
 const kernel=await globalThis.dddKernel;
 const {Manifold:M,Mesh}=kernel;
@@ -204,4 +204,49 @@ for(const thickness of [1.5,2.2,2.5])try{
     }
   }
 }finally{for(const s of managed.splice(0))s.delete();}
-console.log(count,'custom part meshes, four single bays and a two-bay Center assembly passed.');
+// Check the actual triangles used for the storage previews, including odd
+// numbers of flat sockets. Shifting a tab out of its clearance should hit plastic.
+const grid={kind:'gridfinity',panel:'vertical',wide:3,deep:2,holes:true,locking:true};
+const tile={kind:'honeycomb',panel:'vertical',height:4,span:4};
+function storageFit(c,extent,openings,volume){
+  try{
+    const kit=DDDStorage.kit(kernel,c);
+    const {piece,left,right,center}=kit.prints;
+    assert.deepEqual(piece.extent,extent);
+    assert.equal(piece.centers.length,openings);
+    assert.equal(kit.count,piece.shelf?(c.locking?6:4):3);
+    assert.equal(kit.notes.includes('2 x 8mm Lock Pin.stl'),kit.count===6);
+    assert.ok(!kit.notes.includes(center.name));
+    for(const part of [left,center,right])assert.equal(part.tabThickness,c.tabThickness??2.2);
+    for(const part of Object.values(kit.prints))assert.ok(DDD.stl(part.vertices).byteLength>84);
+    const {parts,scenes}=DDDStorage.assembly(kit,c.panel==='horizontal',null);
+    assert.equal(scenes.storage.length,kit.count);
+    const [a,b,plate,...back]=['left','right','piece',...(piece.shelf?['back']:[])].map(key=>
+      solid(parts[key],(x,y,z)=>[x,y,z]));
+    assert.equal(plate.genus(),piece.shelf?(c.holes?4*openings:0):openings);
+    if(volume)assert.ok(Math.abs(plate.volume()-volume)<1,piece.name);
+    for(const p of [plate,...back]){
+      const shifted=p.translate(piece.shelf?[0,.6,0]:[0,0,.6]);
+      managed.push(shifted);
+      for(const end of [a,b]){
+        assert.ok(overlap(p,end)<.001,piece.name+' interferes with a sidepiece');
+        assert.ok(overlap(shifted,end)>1,piece.name+' missed a socket');
+      }
+    }
+    if(piece.shelf)assert.ok(overlap(plate,back[0])<.001);
+  }finally{for(const s of managed.splice(0))s.delete();}
+}
+storageFit(grid,[157.8,101.4,10.8],6,119391.87);
+storageFit({...grid,panel:'horizontal',wide:1,deep:1,tabThickness:1.5},[56.2,50.6,10.8],1);
+storageFit({...grid,holes:false,locking:false,reach:6,span:8},[208.6,152.2,10.8],6);
+storageFit(tile,[107,101.4,8],14,40222.9);
+storageFit({...tile,height:1,span:2},[56.2,25.2,8],1);
+storageFit({...tile,height:5,span:7,tabThickness:2.5},[183.2,126.8,8],36);
+for(const [height,span,n] of [[6,6,39],[6,8,50],[8,31,285]]){
+  assert.equal(DDDStorage.layout({...tile,panel:'horizontal',height,span}).centers.length,n);
+}
+for(const c of [{...grid,span:5},{...grid,reach:3},{...grid,wide:9},{...grid,deep:5},
+                {...tile,span:15},{...tile,span:1},{...tile,height:0},{...tile,height:1.5}]){
+  assert.throws(()=>DDDStorage.layout(c));
+}
+console.log(count,'custom part meshes, four single bays, a two-bay Center assembly and six storage kits passed.');
