@@ -531,7 +531,7 @@ body.view-open .top{z-index:0}
 .maker #style{display:grid;grid-template-columns:1fr 1fr}
 .maker .choices button{font-size:16px}
 .maker .step-field{display:block;min-width:0;font-weight:650;letter-spacing:-.02em}
-.maker select,.tab-fit select{display:block;background:var(--surface);border:1px solid var(--field);border-radius:9px;width:100%;height:48px;padding:0 13px;margin-top:7px}
+.maker select,.tab-fit select,.easyprint select{display:block;background:var(--surface);border:1px solid var(--field);border-radius:9px;width:100%;height:48px;padding:0 13px;margin-top:7px}
 .maker .check{display:flex;align-items:center;gap:11px;cursor:pointer;font-weight:600}
 .maker .check input{height:21px;width:21px;flex:none;accent-color:var(--blue);margin:0}
 .tab-fit{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;width:100%}
@@ -570,6 +570,13 @@ body.view-open .top{z-index:0}
 .maker .hint .link{display:inline-flex;font-size:16px}
 .builder #sides .link{display:flex;font-size:16px;justify-content:flex-start;flex-basis:100%}
 .builder .plan:not(:empty){padding:24px;cursor:auto}
+.easyprint{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+.easyprint label{font-weight:650;letter-spacing:-.02em}
+.easyprint .btn{background:#fff;color:#121212;border-color:#b9c6d7;gap:9px;margin-top:10px;padding-inline:10px}
+.easyprint .btn:not(:disabled):hover{background:#fff6ef;border-color:#fd5000;color:#121212}
+.easyprint p{font-size:14px;line-height:1.45;color:var(--muted);margin-top:9px}
+.easyprint [role=status]{color:var(--warn)}
+.easyprint [role=status]:empty{display:none}
 @media(min-width:781px){
   .builder .view-panel{align-self:start;position:sticky;top:18px;height:clamp(540px,72vh,750px)}
   .maker.controls{padding:22px}

@@ -62,10 +62,10 @@ function tabControl(){
   </div>`;
 }
 function downloadPart(d){
-  saveBlob(new Blob([DDD.stl(d.vertices)],{type:'model/stl'}),d.name);
+  saveBlob(partFile(d),d.name);
 }
 
-function showMatchingSides(height,reach,links){
+function showMatchingSides(height,reach,links,onParts){
   const owner=$('#sides');
   const base=reach?`Sidepieces/L_brackets/${height}x${reach} L Bracket Flat`:`Sidepieces/Flats/${height}x0 Flat`;
   const files=sideHands.map(([,label])=>base+' '+label+'.stl');
@@ -79,19 +79,22 @@ function showMatchingSides(height,reach,links){
     makerState.side.tabThickness=tabThickness;
     const stock=tabThickness===DDDParts.wallTab.standard && files.every(f=>catalog.includes(f));
     note.textContent=stock?'Original STLs · 2.2 mm wall tabs':'Generated STLs · '+tabThickness.toFixed(1)+' mm wall tabs';
+    const sides={};
     set.innerHTML=sideHands.map(([hand,label],i)=>{
       const content=icon('down',17)+' '+label+' STL';
+      sides[hand]=stock?raw(files[i]):async()=>DDDParts.make(await loadSolid(),{
+        kind:'side',hand,style:reach?'l':'flat',height,reach,tabThickness,tip:'flat',inverted:false});
       return stock?
-        `<a class="btn" title="${filename(files[i])}" download href="${raw(files[i])}">${content}</a>`:
+        `<a class="btn" title="${filename(files[i])}" download href="${sides[hand]}">${content}</a>`:
         `<button class="btn" data-generate="${hand}">${content}</button>`;
     }).join('');
+    onParts(sides);
     for(const button of all('button',set)){
       button.onclick=async()=>{
         button.disabled=true;
         try{
-          const kernel=await loadSolid();
-          if(button.isConnected)downloadPart(DDDParts.make(kernel,{kind:'side',hand:button.dataset.generate,
-            style:reach?'l':'flat',height,reach,tabThickness,tip:'flat',inverted:false}));
+          const part=await sides[button.dataset.generate]();
+          if(button.isConnected)downloadPart(part);
         }catch(error){
           note.textContent=error.message;
         }finally{button.disabled=false;}
@@ -182,6 +185,7 @@ function customBuilder(kind){
   const stage=$('.viewport'),viewer=assemblyView(stage,'inspect',false,null,true);
   const controls=$('.controls'),inputs=all('input,select',controls);
   const buttons=all('#download,[data-hand]',controls),feedback=$('#feedback');
+  const setPrintParts=easyPrintControls(kind);
   let closed=false, kernel, model, timer;
   function fallback(){
     $('.plan',stage).textContent='WebGL 2 is unavailable. You can still download the STL and preview it in your slicer.';
@@ -221,10 +225,11 @@ function customBuilder(kind){
       const span=Number(location.hash.split('/')[3]);
       $('#sides').innerHTML=link('#builder/back/'+d.height+'x'+(Number.isInteger(span)&&span>0&&span<=(horizontal?31:14)?span:config.width),'Build a matching back spacer');
       for(const b of buttons) b.classList.toggle('primary',b.dataset.hand===d.hand);
+      setPrintParts({[d.hand]:d});
     }else{
       $('#fit').textContent=`Use 2×${d.reach} flat-ended L brackets with a 2×${d.width} back spacer.`;
       showMatchingSides(2,d.reach,link('#builder/side/2x'+d.reach+'/'+d.width,'Customize sidepieces')+
-        link('#builder/back/2x'+d.width,'Make the back spacer'));
+        link('#builder/back/2x'+d.width,'Make the back spacer'),sides=>setPrintParts({piece:d,...sides}));
     }
     $('.view-panel').classList.remove('invalid');
     for(const b of buttons)b.disabled=false;
@@ -240,6 +245,7 @@ function customBuilder(kind){
   }
   function refresh(delay=0){
     clearTimeout(timer);
+    setPrintParts(null);
     if(side){
       const flat=state.style==='flat', square=state.style==='square';
       $('#height').min=flat||state.style==='l'?1:2;

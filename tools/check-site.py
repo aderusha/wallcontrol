@@ -1,5 +1,6 @@
 """Exercise a local Pages directory or a deployed URL with desktop Chrome."""
 import argparse
+import hashlib
 from contextlib import contextmanager, nullcontext
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -52,6 +53,7 @@ def exercise(page, url, root):
         assert page.evaluate('document.body.scrollWidth <= innerWidth'), route
 
     visit('home', '.hero-visual.interactive')
+    assert page.get_attribute('head meta[name="printables:app"]', 'content') == 'https://www.printables.com/app/8ZJdQ70'
     assert 'Vertical' in page.inner_text('#home-panel')
     page.click('#home-panel')
     page.click('[data-panel=horizontal]')
@@ -177,17 +179,64 @@ def exercise(page, url, root):
     data = generated.value.path().read_bytes()
     assert len(data) > 84 and len(data) == 84 + int.from_bytes(data[80:84], 'little') * 50
 
-    def download_part(selector, expected):
+    # Intercept the new tab's navigation at the context level. Exercise
+    # the real multipart form without uploading any test models to Prusa.
+    imports = []
+    def capture_import(route):
+        request = route.request
+        imports.append((request.url, request.method, request.headers.get('content-type', '')))
+        route.fulfill(status=200, content_type='text/plain', body='Import intercepted')
+
+    page.context.route('https://slicer.printables.com/**', capture_import)
+
+    def check_easyprint(name, binary, key):
+        assert page.input_value('#slice-part') == key
+        assert page.evaluate('document.body.scrollWidth <= innerWidth')
+        button = 'form.easyprint button'
+        page.wait_for_selector(button + ':enabled')
+        assert not imports
+        with page.context.expect_page(timeout=10000) as tab:
+            page.click(button)
+        try:
+            tab.value.wait_for_selector('text=Import intercepted', timeout=10000)
+            url, method, content_type = imports.pop()
+            assert url == 'https://slicer.printables.com/import' and method == 'POST'
+            assert content_type.startswith('multipart/form-data; boundary=')
+        finally:
+            tab.value.close()
+        sent = page.eval_on_selector('form.easyprint', """async form => {
+            const data = new FormData(form);
+            const file = data.get('file');
+            const sha = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+            return [file.name, file.type, Array.from(new Uint8Array(sha)), data.get('file_source_name'),
+                    data.get('file_source_url'), Array.from(data.keys()).length];
+        }""")
+        mode = page.url.split('#builder')[1].split('/')[1:2]
+        source = 'https://derushadigital.com/wallcontrol/#builder' + ('/' + mode[0] if mode else '')
+        assert sent == [name, 'model/stl', list(hashlib.sha256(binary).digest()), 'DDD Wall Control', source, 3], sent
+
+    check_easyprint(generated.value.suggested_filename, data, 'piece')
+    page.select_option('#slice-part', 'pin')
+    check_easyprint('8mm Lock Pin.stl', (root / 'kits/8mm Lock Pin.stl').read_bytes(), 'pin')
+    page.click('#type [data-choice=plain]')
+    assert page.locator('#slice-part option[value=pin]').count() == 0
+    assert page.input_value('#slice-part') == 'piece'
+    page.click('#type [data-choice=locking]')
+
+    def download_part(selector, expected, easyprint=None):
         with page.expect_download() as result:
             page.click(selector)
         assert expected in result.value.suggested_filename
         binary = result.value.path().read_bytes()
         assert len(binary) == 84 + int.from_bytes(binary[80:84], 'little') * 50 > 84
+        if easyprint:
+            check_easyprint(result.value.suggested_filename, binary, easyprint)
 
     assert page.input_value('#tabThickness') == '2.2'
     assert page.locator('#tabThickness option').count() == 11
     page.select_option('#tabThickness', '1.5')
-    download_part('[data-generate=center]', '2x0 flat center - 1.5mm wall tabs')
+    page.select_option('#slice-part', 'center')
+    download_part('[data-generate=center]', '2x0 flat center - 1.5mm wall tabs', 'center')
     visit('builder/side', '.viewport.interactive')
     assert page.input_value('#tabThickness') == '1.5'
     page.click('#style [data-choice=l]')
@@ -197,16 +246,19 @@ def exercise(page, url, root):
         download_part(f'[data-hand={hand}]', f'hook inverted {hand} - 1.5mm wall tabs')
     page.select_option('#tabThickness', '2.5')
     assert '2.5 mm' in page.inner_text('#stats')
-    download_part('[data-hand=right]', 'right - 2.5mm wall tabs')
+    page.select_option('#slice-part', 'right')
+    assert page.get_attribute('#hand [data-choice=right]', 'aria-pressed') == 'true'
+    download_part('[data-hand=right]', 'right - 2.5mm wall tabs', 'right')
     page.select_option('#tabThickness', '2.2')
     page.click('#style [data-choice=flat]')
     page.click('#hand [data-choice=center]')
     assert '27.6' in page.inner_text('#stats')
     assert page.locator('[data-hand]:enabled').count() == 3
-    download_part('[data-hand=center]', '2x0 flat center')
+    download_part('[data-hand=center]', '2x0 flat center', 'center')
     page.fill('#height', '9')
     page.wait_for_selector('#feedback .warning')
     assert page.locator('[data-hand]:enabled').count() == 0
+    assert page.is_disabled('form.easyprint button')
     page.fill('#height', '2')
     page.wait_for_selector('[data-hand=center]:enabled')
     visit('builder/hook', '.viewport.interactive')
@@ -214,9 +266,10 @@ def exercise(page, url, root):
     page.fill('#depth', '10')
     page.wait_for_selector('#feedback .warning')
     assert page.is_disabled('#download')
+    assert page.is_disabled('form.easyprint button')
     page.fill('#depth', '55')
     page.check('#lip')
-    download_part('#download', '38.1mm depth 55mm catch')
+    download_part('#download', '38.1mm depth 55mm catch', 'piece')
     assert '2x3%20L%20Bracket%20Flat%20Center.stl' in page.get_attribute('#sides a[download]:nth-child(2)', 'href')
     page.select_option('#tabThickness', '2.1')
     download_part('[data-generate=left]', '2x3 L bracket left - 2.1mm wall tabs')
@@ -233,7 +286,7 @@ def exercise(page, url, root):
     page.wait_for_selector('#feedback .warning')
     assert page.is_disabled('#download')
     page.fill('#chamfer', '0')
-    download_part('#download', '7 drivers')
+    download_part('#download', '7 drivers', 'piece')
     page.fill('#chamfer', '1.2')
     download_part('#download', '1.2mm top chamfer')
     assert page.input_value('#tabThickness') == '2.1'
@@ -325,26 +378,31 @@ def exercise(page, url, root):
     page.click('#panel [data-choice=horizontal]')
     page.select_option('#tabThickness', '1.9')
     download_part('[data-generate=center]', '4x4 angle bracket center - 1.9mm wall tabs')
-    download_part('[data-generate=back]', '4x6 Locking Spacer - horizontal')
+    page.select_option('#slice-part', 'back')
+    download_part('[data-generate=back]', '4x6 Locking Spacer - horizontal', 'back')
     page.click('#back-type [data-choice=plain]')
+    assert page.locator('#slice-part option[value=pin]').count() == 0
     page.uncheck('#holes')
     page.click('.frame-options summary')
     page.select_option('#span', '5')
     assert page.is_disabled('#download') and page.is_disabled('#storage-zip')
+    assert page.is_disabled('form.easyprint button')
     page.select_option('#span', '7')
-    download_part('#download', '4x7 Gridfinity Frame 2x3 solid floor')
+    page.select_option('#slice-part', 'piece')
+    download_part('#download', '4x7 Gridfinity Frame 2x3 solid floor', 'piece')
     assert '4x7 Spacer blank.stl' in download_storage(4, 'horizontal')
     visit('builder/honeycomb/6x8', '.viewport.interactive')
     assert '50 sockets' in page.inner_text('#feedback')
     assert page.input_value('#tabThickness') == '1.9'
     page.fill('#height', '4')
     page.fill('#span', '4')
-    download_part('#download', '4x4 Honeycomb Storage Wall')
+    download_part('#download', '4x4 Honeycomb Storage Wall', 'piece')
     assert '14 sockets' in page.inner_text('#feedback')
     download_part('[data-generate=center]', '4x0 flat center - 1.9mm wall tabs')
     download_storage(3, 'horizontal')
     assert not failures, failures
-    print(f'Chrome passed at {url} with {builds} guides, storage systems, tool links, six builders, ZIP and STL downloads.')
+    assert not imports
+    print(f'Chrome passed at {url} with {builds} guides, storage systems, tool links, six builders, EasyPrint, ZIP and STL downloads.')
 
 
 def main():

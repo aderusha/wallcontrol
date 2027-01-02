@@ -116,6 +116,7 @@ function storageBuilder(kind){
   stage.insertAdjacentHTML('afterend',choices('Storage view',[['part',partLabel],['whole','Assembled'],['parts','Exploded']],'whole','storage-view'));
   const viewer=assemblyView(stage,'storage',false,null,true);
   const inputs=all('input,select',controls);
+  const setPrintParts=easyPrintControls(kind);
   let kernel,pin,kit,scene,previous,job,closed=false,mode='whole',busy=false;
   function unavailable(){
     $('.plan',stage).textContent='3D preview unavailable. Download the STL to view it in a slicer.';
@@ -160,6 +161,7 @@ function storageBuilder(kind){
     $('.view-panel').classList.remove('invalid');
     zip.disabled=busy;
     download.disabled=false;
+    setPrintParts({...kit.prints,...(kit.locking?{pin:'kits/8mm%20Lock%20Pin.stl'}:{})});
   }
 
   function invalid(message){
@@ -187,6 +189,7 @@ function storageBuilder(kind){
   }
   function refresh(delay=0){
     clearTimeout(job);
+    setPrintParts(null);
     kit=null;
     for(const button of buttons)button.disabled=true;
     $('#sides').replaceChildren();

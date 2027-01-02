@@ -422,6 +422,7 @@ function builder(preset) {
     </div></section>`;
   const viewer = spacerViewer($('.viewport'));
   const inputs = [$('#height'),$('#width')];
+  const setPrintParts=easyPrintControls('spacer');
   let vertices, dims;
   const format = n=>Number(n.toFixed(2));
   function refresh(auto=false) {
@@ -457,8 +458,10 @@ function builder(preset) {
       $('#feedback').innerHTML=`<p class="hint">${adjustment?' <strong>'+adjustment+'</strong> ':''}${desc}</p>`+
         (Math.max(dims.length,dims.rise)>220?'<p class="warning">Check the footprint against your print bed. Split long spans into separate bays instead of scaling down.</p>':'');
       $('#fit').textContent=`Use ${next.height}×0 flat sidepieces for this upright spacer. For a shelf or rack, match the bracket reach to the depth of the centerpiece.`;
-      showMatchingSides(next.height,0,link('#builder/side/'+next.height+'x0/'+next.width,'Customize sidepieces'));
+      showMatchingSides(next.height,0,link('#builder/side/'+next.height+'x0/'+next.width,'Customize sidepieces'),
+        sides=>setPrintParts({piece:{vertices,name:dims.name},...sides,...(config.locking?{pin:$('#pin').getAttribute('href')}:{})}));
     } catch(error) {
+      setPrintParts(null);
       $('#feedback').innerHTML=`<p class="warning">${esc(error.message)}</p>`;
       $('#download').disabled=true;
       $('#fit').textContent='';
@@ -476,9 +479,7 @@ function builder(preset) {
   });
   onPanel(()=>{ panelChanged=true; refresh(true); });
   selectChoice('type',v=>{ config.locking=v==='locking'; refresh(true); });
-  $('#download').onclick=()=>{
-    saveBlob(new Blob([DDD.stl(vertices)],{type:'model/stl'}),dims.name);
-  };
+  $('#download').onclick=()=>downloadPart({vertices,name:dims.name});
   refresh(true);
   cleanup=()=>{
     viewer.destroy?.();

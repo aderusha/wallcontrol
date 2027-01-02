@@ -4,6 +4,8 @@
 
 This repository hosts the interactive guides and printable kits for [Derusha Digital Designs' modular Wall Control hangers](https://github.com/aderusha/DDD-Printable-Wall-Control-System). The original CAD, STL contributions and model discussions live in that project.
 
+[![Sockets, screwdrivers and measuring tools on a white Wall Control panel with blue and white DDD hangers](assets/workshop-wall.png)](https://derushadigital.com/wallcontrol/)
+
 ## Local preview
 
 Open [index.html](index.html) directly in a current browser. The guides, interactive models, ZIP kits, fonts and part builders live in this folder. No install, bundler, database or server code is required. Most individual STL links use GitHub. Kit-specific print copies are hosted here. The theme, saved parts and explicit panel choice stay in browser storage when available.
@@ -35,6 +37,12 @@ For a local HTTP preview, run `python -B -m http.server 8000 --bind 127.0.0.1` f
 * [Honeycomb wall](https://derushadigital.com/wallcontrol/#builder/honeycomb) fits complete Honeycomb Storage Wall sockets into a tile. Set the height in rows of Wall Control slots and the span in intervals between hooks. The preview shows the socket count.
 * Both storage builders offer an interactive part, assembled and exploded view. Download individual STLs or a kit ZIP with a print list and assembly steps. The ZIP uses the local license and, for a locking shelf, the stock pin. Open the hosted site or a local HTTP preview to bundle these files. Individual STLs also work from a file URL.
 * Selected tools have Amazon affiliate links in their part descriptions and relevant guides. See the [model matching notes](tools/product-coverage.md) and [print copy details](SYSTEM.md#printable-copies-and-verification).
+
+## Print with EasyPrint
+
+Choose **Part to slice** in any builder and click **Print with EasyPrint**. The builder sends one STL to Prusa and opens EasyPrint in a new tab. Sign in to Prusa if prompted. The original tab keeps your settings. For multiple parts, repeat for each STL or use the kit ZIP in your desktop slicer.
+
+The [EasyPrint import](https://slicer.printables.com/developers/import) uses the same print orientation and bytes as the STL download. `easyprint.js` prepares stock parts in the browser because their hosts may serve them with a generic content type. Only the EasyPrint button sends a model to Prusa. Keep the `printables:app` tag in `index.html` for [daily verification](https://www.printables.com/article/introducing-apps-a-new-home-for-3d-printing-tools-0dByyy5).
 
 ## Using the 3D views
 
@@ -79,7 +87,7 @@ For a new guide, add a descriptive entry in `builds.js`. Reference exact reposit
 
 ## Geometry and verification
 
-`spacer.js` builds one closed surface in millimeters, from the plate, repeated thread surface, tab bands and beveled tabs. The mesh has no overlapping boxes. `viewer.js` draws the same vertices using WebGL 2 with a face diagram fallback. The STL writer computes outward unit normals and little-endian binary facets. No geometry leaves the browser.
+`spacer.js` builds one closed surface in millimeters, from the plate, repeated thread surface, tab bands and beveled tabs. The mesh has no overlapping boxes. `viewer.js` draws the same vertices using WebGL 2 with a face diagram fallback. The STL writer computes outward unit normals and little-endian binary facets. Generation and STL export run locally in the browser.
 
 `tools/check.mjs` sweeps 689 valid input combinations, including identical plain shapes on both panel patterns. It checks nonzero triangle areas and signed volumes across the sweep. Seven representative STLs get additional checks for shared edges, winding, hole count and bounds. Reference volumes come from the published spacer meshes. The published 3×14 vertical locking spacer matches the [generator preset](https://derushadigital.com/wallcontrol/#builder/3x14) and measures 361 × 76 × 6.15 mm. The checks also decode all library packets, compare 3D assembly quantities with each print list and verify fixed framing through a full turn.
 
