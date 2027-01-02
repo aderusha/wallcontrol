@@ -38,7 +38,7 @@ const DDDParts=(()=>{
       number(c.keepout,2,45,'Clearance around each hole');
       number(chamfer,0,driverChamfer.max,'Top chamfer');
       // Keepout is measured from the shaft. Toggling the lead-in must never
-      // move a hole or change which brackets fit the rack.
+      // move a hole or change which sidepieces fit the rack.
       check(chamfer<c.keepout,'Use a chamfer smaller than the keepout so the top edges stay separate.');
       number(c.rows,0,Math.min(8,c.count),'Rows',true);
       const sizes=range(c.count,i=>round(c.large-(c.large-c.small)*i/Math.max(1,c.count-1)));
@@ -87,7 +87,9 @@ const DDDParts=(()=>{
     return {size,body,rise,length,width,reach,holes,rows,chamfer,title,name:title+' '+details+'.stl'};
   }
 
-  function make(kernel,c){
+  // The offline slicer bundle instances the repeated countersinks separately.
+  // A caller collecting those cutters gets the unperforated web in return.
+  function make(kernel,c,webCutters=null){
     const M=kernel.Manifold, objects=[];
     const own=obj=>{objects.push(obj);return obj;};
     const move=(s,x,y,z)=>own(s.translate([x,y,z]));
@@ -105,6 +107,10 @@ const DDDParts=(()=>{
     const add=(...parts)=>positive.push(...parts);
     const cut=(...parts)=>negative.push(...parts);
     function countersunkHole(x,y,r,t){
+      if(webCutters){
+        webCutters.push({x,y,r,t});
+        return;
+      }
       // Half-millimeter bevels at both faces of the web.
       const section=[[0,-1],[r+1,-1],[r-.5,.5],[r-.5,t-.5],[r+1,t+1],[0,t+1]];
       cut(move(own(M.revolve(section,96)),x,y,0));
@@ -225,7 +231,7 @@ const DDDParts=(()=>{
         }
       }
       const size=height+'x'+reach;
-      const title=size+' '+({flat:'flat',l:'L bracket',angle:'angle bracket',square:'square bracket'}[style]);
+      const title=size+' '+({flat:'flat',l:'L',angle:'angle',square:'square'}[style])+' sidepiece';
       const suffix=tabThickness===wallTab.standard?'':' - '+tabThickness.toFixed(1)+'mm wall tabs';
       return {size,title,reach,height,hand,tabThickness,sockets:sockets*(center?2:1),catches:Math.ceil(height/2),
         name:title+(lip?' hook':'')+(inverted?' inverted':'')+' '+hand+suffix+'.stl'};
@@ -262,7 +268,7 @@ const DDDParts=(()=>{
       center:make(kernel,{...shape,hand:'center'}),
       right:make(kernel,{...shape,hand:'right'}),
       rack:make(kernel,{kind:'drivers',count:10,small:6,large:10,keepout:5,rows:2,width,reach}),
-      back:{vertices:DDD.mesh({height,width,locking:false,panel:'vertical'}),name:'2x4 plain spacer.stl'}
+      back:{vertices:DDD.mesh({height,width,locking:false,panel:'vertical'}),name:'2x4 Plain Rear Centerpiece.stl'}
     };
     const orient=({vertices},project)=>{
       const out=new Float32Array(vertices.length);

@@ -6,7 +6,7 @@ Derusha Digital Designs • Measurements in millimeters
 
 Start with the object and choose a **centerpiece**. Its second number is the span in 1-inch slot intervals. A 2×4 screwdriver rack spans four intervals, so the hooks go into slot columns 1 and 5. A matching upright back spacer has that same width. The rack's first number (2) runs **out** along the bracket arms when mounted horizontally.
 
-Choose a **left** and **right sidepiece**. Their first number is the height along the wall. Their second is the reach of the arm beyond the base. Use 2×2 L brackets for that rack and a 2×4 back spacer. Fit the ten-driver rack with its print-bed face underneath, the high row toward the panel and the low row toward you. Its tab centerline stays aligned with the sockets in the arms. For parts mounted upright with no projecting arm, use flats such as 2×0. A center sidepiece joins adjacent bays. A retainer lets a sidepiece work alone. Quickhooks are a separate hook-and-retainer family.
+Choose a **left** and **right sidepiece**. Their first number is the height along the wall. Their second is the reach of the arm beyond the base. Use 2×2 L sidepieces for that rack and a 2×4 rear centerpiece. Fit the ten-driver rack with its print-bed face underneath, the high row toward the panel and the low row toward you. Its tab centerline stays aligned with the sockets in the arms. For parts mounted upright with no projecting arm, use flat sidepieces such as 2×0. A center sidepiece joins adjacent bays. A retainer lets a sidepiece work alone. Quickhooks are a separate hook-and-retainer family.
 
 Match each tab with a rectangular socket. If both sides have sockets, bridge them with one loose connector per pair. Press the assembly together squarely. Insert both catches into the long steel slots, then lower the assembly to seat them. The optional threaded pin goes through a locking spacer into a **round** hole and stops lift-off. Use a ¼-inch square drive. Back it out before lifting the hanger off.
 
@@ -64,7 +64,7 @@ The uninterrupted turns in `Accessories/Locking Screw thread model.stl` and `Acc
 
 * The sampled flat and L sidepieces have 4 deep × 10 long × 4 wide sockets spaced 25.4 apart. The 8.7-deep wall base leaves 2.35 on each side of the socket. The wall catch blade measures 2.2 across. Odd-height flats can have a lower catch extending 3.1 below the body. Use socket centers to determine the nominal height.
 * The separate **4x10x8mm Pin** measures 3.9 × 9.9 × 7.9 overall. Half inserts into each socket. When the centerpiece needs a bed orientation that would leave its tabs suspended, recess both ends and print the pins separately to avoid supports. The 2×3 clip-on and flush blanks take four loose pins. The regular blank and locking spacer have integral tabs. The flush blank measures 8.7 thick, the sampled clip-on 8.6.
-* The 2×2 flat L bracket starts its forward sockets about 21.55 from the panel and repeats at 25.4. A horizontally mounted two-row centerpiece fits these two sockets. One row of tabs on the upright back and one on the arm are separate attachment points.
+* The 2×2 flat-ended L sidepiece starts its forward sockets about 21.55 from the panel and repeats at 25.4. A horizontally mounted two-row centerpiece fits these two sockets. One row of tabs on the rear centerpiece and one on the arm are separate attachment points.
 
 ## Generating custom parts
 
@@ -79,8 +79,8 @@ For a [connected row](index.html#reference/rows), keep the two outer ends and pu
 | Wall sockets | Center X = 14.35, Y = 12.6 + 25.4 × row, starting at row 0 |
 | Arm sockets | Center X = 29.05 + 25.4 × station, Y = 4.35 from the bearing edge |
 | Arm tip | X = 16.35 + 25.4 × reach |
-| End bracket | 6.35 thick arm, 13.7 thick upright |
-| Center bracket | 27.6 between socket faces, one extra panel interval between bays |
+| End sidepiece | 6.35 thick arm, 13.7 thick upright |
+| Center sidepiece | 27.6 between socket faces, one extra panel interval between bays |
 
 Flat uprights, the L corner radius, two-row angle openings and arm socket positions follow the original parts. Taller angle webs, square panels and custom combinations use a regular layout with clearance for the diagonal, so secondary openings may differ from hand-drawn versions. The square profile uses full-unit reaches. Inverting an L or angle moves the arm to the bottom and keeps the wall catches upright.
 
@@ -90,13 +90,13 @@ The [screwdriver rack](index.html#builder/drivers) uses a flat plate and through
 
 ### Storage parts
 
-The [Gridfinity shelf](index.html#builder/gridfinity) counts cells **wide × deep** in the controls. The files follow the original naming order. For example, three cells across and two deep produce `4x6 Gridfinity Frame 2x3.stl`. Each cell measures 42 mm on center. Auto selects the smallest Wall Control span and reach that fit. A larger frame centers the same grid between the arms. Choose a sidepiece height of two to eight rows. The back spacer and both flat-ended angle brackets use that height. The frame stays in the top arm sockets. On the default 3×2 shelf, switching from two rows to four changes the brackets from 2×4 to 4×4 and the back from 2×6 to 4×6. The same 4×6 bin frame fits both. For a locking back, use the two outer holes in the lowest row.
+The [Gridfinity shelf](index.html#builder/gridfinity) counts cells **wide × deep** in the controls. The files follow the original naming order. For example, three cells across and two deep produce `4x6 Gridfinity Frame 2x3.stl`. Each cell measures 42 mm on center. Auto selects the smallest Wall Control span and reach that fit. A larger frame centers the same grid between the arms. Choose a sidepiece height of two to eight rows. The rear centerpiece and both flat-ended angle sidepieces use that height. The frame stays in the top arm sockets. On the default 3×2 shelf, switching from two rows to four changes the sidepieces from 2×4 to 4×4 and the rear centerpiece from 2×6 to 4×6. The same 4×6 bin frame fits both. For a locking rear centerpiece, use the two outer holes in the lowest row.
 
 * The 10.8 mm frame has a 6.05 mm floor. The rounded opening measures 36.3 mm across at the floor, 37.7 mm at Z = 6.85 to 8.65, and 41.5 mm at the top.
-* Each optional group of four holes is on a 26 mm square. Each hole has a 6.5 mm magnet recess 2.4 mm deep, a 3.5 mm through hole and an underside countersink opening to 8.5 mm.
+* Each cell has four mounting positions on a 26 mm square. **Magnet pockets** cut 6.5 mm recesses 2.4 mm deep from the top. **Countersunk screw holes** cut 3.5 mm through holes with 8.5 mm countersinks underneath. Both are on by default. Choose either one alone, or turn both off for a solid floor. The STL filename and kit print list reflect the selection.
 * Six cells across fit the stock ten-interval span with only 0.05 mm at the outer edge of the top taper. Choose a span of eleven for a wider rim. At fourteen intervals the generated part uses standard 3.9 mm end tabs for 361 mm overall. The eight-cell-wide original measures 360 mm with 3.4 mm tabs.
 
-The [Honeycomb wall](index.html#builder/honeycomb) counts **height × span** on Wall Control. A 4×4 tile has 14 sockets, a 6×6 has 39 and a 6×8 has 50. The 8 mm tile fits between matching flat sidepieces. Its print-bed face goes against the panel. Socket centers repeat every 23.6 mm up a column. Alternate columns shift by 11.8 mm. Each hexagon measures 22 mm across flats at the back through Z = 2, 20 mm from Z = 2.9 to 7.5, and 20.8 mm at the front. The generator leaves complete sockets around the perimeter.
+The [Honeycomb Storage Wall](index.html#builder/honeycomb) counts **height × span** on Wall Control. A 4×4 tile has 14 sockets, a 6×6 has 39 and a 6×8 has 50. The 8 mm tile fits between matching flat sidepieces. Its print-bed face goes against the panel. Socket centers repeat every 23.6 mm up a column. Alternate columns shift by 11.8 mm. Each hexagon measures 22 mm across flats at the back through Z = 2, 20 mm from Z = 2.9 to 7.5, and 20.8 mm at the front. The generator leaves complete sockets around the perimeter.
 
 The one-cell Gridfinity frame and 4×4 Honeycomb tile were checked against their SketchUp components. The generated 3×2 frame and the three catalog tile sizes each differed from their stock STL by less than 0.06% of its volume, counting differences in either direction. The storage kit checks verify socket counts and fit using the same geometry as the animated assemblies.
 

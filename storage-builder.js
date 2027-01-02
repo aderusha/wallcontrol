@@ -53,9 +53,12 @@ const DDDStorage=(()=>{
     }
     const size=rows+'x'+span, extent=[length,rise,shelf?10.8:8];
     const title=shelf?`${c.wide}×${c.deep} Gridfinity shelf`:`${rows}×${span} Honeycomb tile`;
-    const name=shelf?`${size} Gridfinity Frame ${c.deep}x${c.wide}${c.holes===false?' solid floor':''}.stl`:
+    // Legacy callers use a single switch for the two concentric features.
+    const magnets=c.magnets??(c.holes!==false), screws=c.screws??(c.holes!==false);
+    const floor=magnets?(screws?'':'magnet pockets'):(screws?'screw holes':'solid floor');
+    const name=shelf?`${size} Gridfinity Frame ${c.deep}x${c.wide}${floor?' '+floor:''}.stl`:
       `${size} Honeycomb Storage Wall.stl`;
-    return {shelf,span,rows,centers,title,name,extent,tabs:2*rows,body};
+    return {shelf,span,rows,centers,title,name,extent,tabs:2*rows,body,...(shelf?{magnets,screws,floor}:{})};
   }
 
   // The inner walls join corresponding points of counterclockwise sections.
@@ -102,12 +105,21 @@ const DDDStorage=(()=>{
         wall([[6.05,floor],[6.85,seat],[8.65,seat],[t,lip]]);
         top.push(lip);
         const holes=[];
-        if(c.holes!==false)for(const dx of [-13,13])for(const dy of [-13,13]){
+        if(d.magnets||d.screws)for(const dx of [-13,13])for(const dy of [-13,13]){
           const circle=r=>range(96,i=>xy(x+dx+r*Math.cos(i*Math.PI/48),y+dy+r*Math.sin(i*Math.PI/48)));
-          const screw=circle(1.75), pocket=circle(3.25), sink=circle(4.25);
-          wall([[0,sink],[2.5,screw],[3.65,screw],[3.65,pocket],[6.05,pocket]]);
-          bottom.push(sink);
-          holes.push(pocket);
+          const sections=[];
+          if(d.screws){
+            const screw=circle(1.75), sink=circle(4.25);
+            sections.push([0,sink],[2.5,screw],[d.magnets?3.65:6.05,screw]);
+            bottom.push(sink);
+          }
+          if(d.magnets){
+            const pocket=circle(3.25);
+            if(!d.screws)face(pocket,[],3.65);
+            sections.push([3.65,pocket],[6.05,pocket]);
+          }
+          wall(sections);
+          holes.push(sections.at(-1)[1]);
         }
         face(floor,holes,6.05);
       }else{
@@ -134,14 +146,14 @@ const DDDStorage=(()=>{
     for(const hand of ['left','right','center'])prints[hand]=DDDParts.make(kernel,{...shape,hand});
     const locking=shelf && c.locking;
     if(shelf){
-      const back={height,width:span,locking,panel:c.panel};
+      const back={height,width:span,locking,panel:c.panel,rear:true};
       const {name,rise}=DDD.dimensions(back);
       prints.back={name,rise,vertices:DDD.mesh(back)};
     }
     const count=shelf?(locking?6:4):3;
     const steps=shelf?[
-      `Stand the ${height}×${span} back spacer between the uprights. Keep the bracket arms at the top.`,
-      'Face the stepped bin seats up. Fit the frame tabs into the arms, then press the sides home.'
+      `Stand the ${height}×${span} rear centerpiece between the sidepieces. Keep the arms at the top.`,
+      'Face the stepped bin seats up. Fit the frame tabs into the arms, then press the sidepieces into place.'
     ]:[
       'Face the print-bed side of the tile toward the steel panel.',
       'Press the flat sidepieces onto the tabs at both ends.'
@@ -151,6 +163,7 @@ const DDDStorage=(()=>{
     steps.push(shelf?'Check the shelf is seated before setting bins in the recesses.':
       'Check the tile is seated before fitting your Honeycomb Storage Wall inserts.');
     const lines=[piece.title,'Derusha Digital Designs · DDD Wall Control',`Panel pattern · ${c.panel}`,
+      ...(shelf?[`Magnet pockets · ${piece.magnets?'yes':'no'}`,`Countersunk screw holes · ${piece.screws?'yes':'no'}`]:[]),
       'Print in millimeters at 100% in the supplied orientation.','','Print list',
       ...Object.entries(prints).filter(([k])=>k!=='center').map(([,p])=>'1 x '+p.name)];
     if(locking)lines.push('2 x 8mm Lock Pin.stl');

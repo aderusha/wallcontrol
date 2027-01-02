@@ -7,7 +7,7 @@ const DDD = (() => {
   const decode = str => Uint8Array.from(atob(str), ch => ch.charCodeAt(0)).buffer;
   let tile;
 
-  function dimensions({height, width, panel, locking}) {
+  function dimensions({height, width, panel, locking, rear = false}) {
     if (!['vertical', 'horizontal'].includes(panel) || typeof locking !== 'boolean')
       throw new Error('Select a panel pattern and spacer type.');
     const horizontal = panel === 'horizontal';
@@ -24,7 +24,9 @@ const DDD = (() => {
       holes:rows * width, tabs:height * 2,
       centersX:range(width, i => 15.3 + pitch*i),
       centersY:range(rows, i => (horizontal ? 25.3 : 12.6) + pitch*i),
-      name:height + 'x' + width + (locking ? ' Locking Spacer - ' + panel : ' Spacer blank') + '.stl'
+      name:height + 'x' + width + (rear
+        ? (locking ? ' Locking Rear Centerpiece - ' + panel : ' Plain Rear Centerpiece')
+        : (locking ? ' Locking Spacer - ' + panel : ' Spacer blank')) + '.stl'
     };
   }
 

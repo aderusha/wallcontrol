@@ -52,7 +52,7 @@ async function storageArchive(kit){
 }
 
 const storageState={
-  gridfinity:{wide:3,deep:2,height:2,holes:true,locking:true,reach:0,span:0},
+  gridfinity:{wide:3,deep:2,height:2,magnets:true,screws:true,locking:true,reach:0,span:0},
   honeycomb:{height:4,span:4}
 };
 
@@ -73,17 +73,18 @@ function storageBuilder(kind){
         <div class="label-line"><strong>Panel pattern</strong><a class="inline" href="#reference/panels">How to tell</a></div>
         ${panels()}
         ${shelf?`<div class="pair">${field('Cells wide','wide',1,wideMax())}${field('Cells deep','deep',1,4)}</div>
-          ${toggle('holes','Magnet and screw holes')}
+          ${toggle('magnets','Magnet pockets (Ø6.5 × 2.4 mm)')}
+          ${toggle('screws','Countersunk screw holes (Ø3.5 mm)')}
           <label class="step-field" for="height">Sidepiece height
             <select name="height" id="height">${Array.from({length:7},(_,i)=>{
               const height=i+2, hooks=Math.ceil(height/2);
-              return `<option value="${height}" ${state.height===height?'selected':''}>${height} rows · ${hooks} ${hooks===1?'hook':'hooks'} per side</option>`;
+              return `<option value="${height}" ${state.height===height?'selected':''}>${height} rows · ${hooks} ${hooks===1?'hook':'hooks'} per sidepiece</option>`;
             }).join('')}</select>
           </label>
-          <strong>Back spacer</strong>
-          ${choices('Back spacer',[['locking','Locking','lock'],['plain','Plain','front']],state.locking?'locking':'plain','back-type')}
-          <details class="frame-options"><summary>Fit existing brackets</summary>
-            <p class="hint">Auto uses the smallest frame that fits your grid. For existing brackets, set their reach and the span between hook columns.</p>
+          <strong>Rear centerpiece</strong>
+          ${choices('Rear centerpiece',[['locking','Locking','lock'],['plain','Plain','front']],state.locking?'locking':'plain','back-type')}
+          <details class="frame-options"><summary>Fit existing sidepieces</summary>
+            <p class="hint">Auto uses the smallest frame that fits your grid. For existing sidepieces, set their reach and the span between hook columns.</p>
             <div class="pair">${pick('Reach','reach',8)}${pick('Span','span',spanMax())}</div>
           </details>`:`<div class="pair">${field('Height','height',1,8)}${field('Span','span',2,spanMax())}</div>
           <p class="hint">Height counts rows of wall slots. Span counts the intervals between the hooks. Hexagons keep the standard spacing for HSW inserts.</p>`}
@@ -148,14 +149,14 @@ function storageBuilder(kind){
     $('#model-title').textContent=d.title;
     const stats=[[partLabel+' size (mm)',extent.join(' × ')],[shelf?'Cells':'Sockets',centers.length],['Prints',kit.count]];
     $('#stats').innerHTML=stats.map(([key,value])=>`<div><span>${key}</span><strong>${value}</strong></div>`).join('');
-    const spec=shelf?`${rows}×${span} frame · ${height}×${rows} angle brackets · ${height}×${span} back`:`${centers.length} sockets · ${rows}×0 flat sidepieces`;
+    const spec=shelf?`${rows}×${span} frame · ${height}×${rows} angle sidepieces · ${height}×${span} rear centerpiece`:`${centers.length} sockets · ${rows}×0 flat sidepieces`;
     feedback.innerHTML=`<p class="hint">${spec}</p>`+
       (Math.max(...extent)>220?'<p class="warning">Check the full footprint against your print bed. Keep the scale at 100%.</p>':'');
-    $('#fit').textContent=shelf?`Use left and right ${height}×${rows} angle brackets and a ${height}×${span} ${kit.locking?'locking':'plain'} back.${kit.locking?' Print two lock pins.':''}`:
-      `Use a left and right ${rows}×0 flat. The tile spans ${span} intervals. No back spacer or pins are needed.`;
+    $('#fit').textContent=shelf?`Use left and right ${height}×${rows} angle sidepieces and a ${height}×${span} ${kit.locking?'locking':'plain'} rear centerpiece.${kit.locking?' Print two lock pins.':''}`:
+      `Use left and right ${rows}×0 flat sidepieces. The tile spans ${span} intervals. No rear centerpiece or pins are needed.`;
     $('#sides').innerHTML=`<div class="side-set" role="group" aria-label="Matching sidepieces">${sideHands.map(([key,name])=>printButton(key,name)).join('')}</div>
-      <p class="hint">${rowHint}. The single-bay kit leaves out the Center.</p>
-      ${shelf?printButton('back','Back'):''}
+      <p class="hint">${rowHint}. The single-bay kit leaves out the center sidepiece.</p>
+      ${shelf?printButton('back','Rear centerpiece'):''}
       ${kit.locking?`<a href="kits/8mm%20Lock%20Pin.stl" class="btn" download>${icon('down',17)} Lock pin STL</a>`:''}`;
     $('#storage-steps').innerHTML=kit.steps.map(line=>`<li>${line}</li>`).join('');
     $('.view-panel').classList.remove('invalid');
@@ -175,7 +176,7 @@ function storageBuilder(kind){
     const c={...state,kind,panel:panel()};
     for(const el of inputs)c[el.name]=el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:Number(el.value);
     try{
-      const key=[kind,c.panel,c.span,shelf?null:c.height,c.wide,c.deep,c.holes,c.reach].join('/');
+      const key=[kind,c.panel,c.span,shelf?null:c.height,c.wide,c.deep,c.magnets,c.screws,c.reach].join('/');
       const piece=previous?.key===key?previous.piece:DDDStorage.make(kernel,c);
       const result=DDDStorage.kit(kernel,c,piece);
       const nextScene=DDDStorage.assembly(result,horizontal,pin);
@@ -236,8 +237,9 @@ function storageBuilder(kind){
       const archive=await storageArchive(snapshot);
       if(!closed){
         const {piece,left}=snapshot.prints;
-        const sides=piece.shelf&&left.height!==2?` - ${left.height}-row sides`:'';
-        saveBlob(archive,piece.title.replaceAll('×','x')+sides+' - '+(snapshot.locking?pattern+' locking':'kit')+'.zip');
+        const sides=piece.shelf&&left.height!==2?` - ${left.height}-row sidepieces`:'';
+        const floor=piece.floor?' - '+piece.floor:'';
+        saveBlob(archive,piece.title.replaceAll('×','x')+floor+sides+' - '+(snapshot.locking?pattern+' locking':'kit')+'.zip');
         notice.textContent='';
       }
     }catch{

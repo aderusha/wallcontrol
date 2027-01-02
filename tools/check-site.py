@@ -212,7 +212,7 @@ def exercise(page, url, root):
                     data.get('file_source_url'), Array.from(data.keys()).length];
         }""")
         mode = page.url.split('#builder')[1].split('/')[1:2]
-        source = 'https://derushadigital.com/wallcontrol/#builder' + ('/' + mode[0] if mode else '')
+        source = 'https://derushadigital.com/wallcontrol/#builder' + ('/' + mode[0] if mode and mode[0] != 'back' else '')
         assert sent == [name, 'model/stl', list(hashlib.sha256(binary).digest()), 'DDD Wall Control', source, 3], sent
 
     check_easyprint(generated.value.suggested_filename, data, 'piece')
@@ -231,12 +231,13 @@ def exercise(page, url, root):
         assert len(binary) == 84 + int.from_bytes(binary[80:84], 'little') * 50 > 84
         if easyprint:
             check_easyprint(result.value.suggested_filename, binary, easyprint)
+        return binary
 
     assert page.input_value('#tabThickness') == '2.2'
     assert page.locator('#tabThickness option').count() == 11
     page.select_option('#tabThickness', '1.5')
     page.select_option('#slice-part', 'center')
-    download_part('[data-generate=center]', '2x0 flat center - 1.5mm wall tabs', 'center')
+    download_part('[data-generate=center]', '2x0 flat sidepiece center - 1.5mm wall tabs', 'center')
     visit('builder/side', '.viewport.interactive')
     assert page.input_value('#tabThickness') == '1.5'
     page.click('#style [data-choice=l]')
@@ -254,7 +255,7 @@ def exercise(page, url, root):
     page.click('#hand [data-choice=center]')
     assert '27.6' in page.inner_text('#stats')
     assert page.locator('[data-hand]:enabled').count() == 3
-    download_part('[data-hand=center]', '2x0 flat center', 'center')
+    download_part('[data-hand=center]', '2x0 flat sidepiece center', 'center')
     page.fill('#height', '9')
     page.wait_for_selector('#feedback .warning')
     assert page.locator('[data-hand]:enabled').count() == 0
@@ -272,7 +273,7 @@ def exercise(page, url, root):
     download_part('#download', '38.1mm depth 55mm catch', 'piece')
     assert '2x3%20L%20Bracket%20Flat%20Center.stl' in page.get_attribute('#sides a[download]:nth-child(2)', 'href')
     page.select_option('#tabThickness', '2.1')
-    download_part('[data-generate=left]', '2x3 L bracket left - 2.1mm wall tabs')
+    download_part('[data-generate=left]', '2x3 L sidepiece left - 2.1mm wall tabs')
     page.click('#sides a[href^="#builder/side/"]')
     page.wait_for_selector('#style')
     assert page.input_value('#reach') == '3'
@@ -295,10 +296,12 @@ def exercise(page, url, root):
     assert page.locator('#sides a[download]').count() == 3
     page.select_option('#reach', '5')
     for hand in ('left', 'center', 'right'):
-        download_part(f'#sides [data-generate={hand}]', '2x5 L bracket ' + hand)
+        download_part(f'#sides [data-generate={hand}]', '2x5 L sidepiece ' + hand)
     page.click('#sides a[href^="#builder/back/"]')
     page.wait_for_selector('#panel')
     assert page.input_value('#width') == '6'
+    assert page.locator('#slice-part option:checked').inner_text() == 'Rear centerpiece'
+    download_part('#download', 'Rear Centerpiece', 'piece')
 
     page.click('#sides a[href="#reference/rows"]')
     page.wait_for_selector('#rows .model-stage.interactive')
@@ -307,9 +310,9 @@ def exercise(page, url, root):
         assert page.get_attribute(f'#row-model-view [data-choice={state}]', 'aria-pressed') == 'true'
     assert page.locator('#rows [data-print]:enabled').count() == 5
     page.select_option('#tabThickness', '1.8')
-    download_part('[data-print=center]', '2x2 L bracket center - 1.8mm wall tabs')
+    download_part('[data-print=center]', '2x2 L sidepiece center - 1.8mm wall tabs')
     download_part('[data-print=rack]', '10 drivers')
-    download_part('[data-print=back]', '2x4 plain spacer')
+    download_part('[data-print=back]', '2x4 Plain Rear Centerpiece')
     page.set_viewport_size({'width': 390, 'height': 844})
     for name in ['side', 'hook', 'drivers']:
         visit('builder/' + name, '.viewport.interactive')
@@ -345,44 +348,65 @@ def exercise(page, url, root):
     assert page.input_value('#wide') == '3' and page.input_value('#deep') == '2'
     assert page.input_value('#height') == '2'
     assert page.locator('#height option').count() == 7
-    assert '2×6 locking back' in page.inner_text('#fit')
+    assert '2×6 locking rear centerpiece' in page.inner_text('#fit')
     for mode in ('part', 'parts', 'whole'):
         button = f'#storage-view [data-choice={mode}]'
         page.click(button)
         assert page.get_attribute(button, 'aria-pressed') == 'true'
 
-    def download_storage(count, pattern, locking=False):
+    def download_storage(count, pattern, locking=False, frame=None):
         with page.expect_download() as result:
             page.click('#storage-zip')
         with ZipFile(result.value.path()) as kit:
             assert kit.testzip() is None
             files = [n for n in kit.namelist() if n.endswith('.stl')]
-            assert len(files) == count and not any('center' in n.lower() for n in files)
+            assert len(files) == count and not any('sidepiece center' in n.lower() for n in files)
             notes = kit.read('PRINT LIST.txt').decode()
             assert f'Panel pattern · {pattern}' in notes
             assert ('2 x 8mm Lock Pin.stl' in notes) == locking
             assert all(n in notes for n in files)
+            if frame is not None:
+                frame_name, binary = frame
+                assert kit.read(frame_name) == binary
+                variant = frame_name.removeprefix('4x6 Gridfinity Frame 2x3').removesuffix('.stl').strip()
+                assert variant in result.value.suggested_filename
+                for name, selector in [('Magnet pockets', '#magnets'), ('Countersunk screw holes', '#screws')]:
+                    assert name + ' · ' + ('yes' if page.is_checked(selector) else 'no') in notes
             if locking:
                 assert kit.read('8mm Lock Pin.stl') == (WEB / 'kits/8mm Lock Pin.stl').read_bytes()
             return files
 
-    download_storage(5, 'vertical', True)
+    assert page.is_checked('#magnets') and page.is_checked('#screws')
+    assert page.locator('#slice-part option[value=back]').inner_text() == 'Rear centerpiece'
+    frames = set()
+    # Change one feature at a time on the same shelf to exercise preview caching.
+    for magnets, screws, suffix in [(True, True, ''), (True, False, ' magnet pockets'),
+                                    (False, False, ' solid floor'), (False, True, ' screw holes')]:
+        page.set_checked('#magnets', magnets)
+        page.set_checked('#screws', screws)
+        filename = f'4x6 Gridfinity Frame 2x3{suffix}.stl'
+        frame = download_part('#download', filename, 'piece')
+        frames.add(hashlib.sha256(frame).digest())
+        download_storage(5, 'vertical', True, (filename, frame))
+    assert len(frames) == 4
+    page.check('#magnets')
     page.select_option('#height', '4')
-    assert '4×4 angle brackets' in page.inner_text('#fit')
-    assert '4×6 locking back' in page.inner_text('#fit')
+    assert '4×4 angle sidepieces' in page.inner_text('#fit')
+    assert '4×6 locking rear centerpiece' in page.inner_text('#fit')
     files = download_storage(5, 'vertical', True)
     assert '4x6 Gridfinity Frame 2x3.stl' in files
-    assert '4x6 Locking Spacer - vertical.stl' in files
+    assert '4x6 Locking Rear Centerpiece - vertical.stl' in files
     for hand in ['left', 'right']:
-        assert f'4x4 angle bracket {hand}.stl' in files
+        assert f'4x4 angle sidepiece {hand}.stl' in files
     page.click('#panel [data-choice=horizontal]')
     page.select_option('#tabThickness', '1.9')
-    download_part('[data-generate=center]', '4x4 angle bracket center - 1.9mm wall tabs')
+    download_part('[data-generate=center]', '4x4 angle sidepiece center - 1.9mm wall tabs')
     page.select_option('#slice-part', 'back')
-    download_part('[data-generate=back]', '4x6 Locking Spacer - horizontal', 'back')
+    download_part('[data-generate=back]', '4x6 Locking Rear Centerpiece - horizontal', 'back')
     page.click('#back-type [data-choice=plain]')
     assert page.locator('#slice-part option[value=pin]').count() == 0
-    page.uncheck('#holes')
+    page.uncheck('#magnets')
+    page.uncheck('#screws')
     page.click('.frame-options summary')
     page.select_option('#span', '5')
     assert page.is_disabled('#download') and page.is_disabled('#storage-zip')
@@ -390,7 +414,7 @@ def exercise(page, url, root):
     page.select_option('#span', '7')
     page.select_option('#slice-part', 'piece')
     download_part('#download', '4x7 Gridfinity Frame 2x3 solid floor', 'piece')
-    assert '4x7 Spacer blank.stl' in download_storage(4, 'horizontal')
+    assert '4x7 Plain Rear Centerpiece.stl' in download_storage(4, 'horizontal')
     visit('builder/honeycomb/6x8', '.viewport.interactive')
     assert '50 sockets' in page.inner_text('#feedback')
     assert page.input_value('#tabThickness') == '1.9'
@@ -398,8 +422,16 @@ def exercise(page, url, root):
     page.fill('#span', '4')
     download_part('#download', '4x4 Honeycomb Storage Wall', 'piece')
     assert '14 sockets' in page.inner_text('#feedback')
-    download_part('[data-generate=center]', '4x0 flat center - 1.9mm wall tabs')
+    download_part('[data-generate=center]', '4x0 flat sidepiece center - 1.9mm wall tabs')
     download_storage(3, 'horizontal')
+    # Revisit the shelf after other builders and make sure both controls persist.
+    visit('builder/gridfinity', '.viewport.interactive')
+    assert not page.is_checked('#magnets') and not page.is_checked('#screws')
+    page.check('#magnets')
+    visit('builder/honeycomb', '.viewport.interactive')
+    assert page.locator('#magnets, #screws, #back-type').count() == 0
+    visit('builder/gridfinity', '.viewport.interactive')
+    assert page.is_checked('#magnets') and not page.is_checked('#screws')
     assert not failures, failures
     assert not imports
     print(f'Chrome passed at {url} with {builds} guides, storage systems, tool links, six builders, EasyPrint, ZIP and STL downloads.')

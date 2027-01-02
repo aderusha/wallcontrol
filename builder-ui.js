@@ -1,12 +1,12 @@
 'use strict';
 
 const makerModes={
-  spacer:['Spacer','Size a plain or locking back for the hooks on your panel.'],
-  side:['Sidepiece','Match the height to the back spacer and the reach to the depth of the centerpiece.'],
+  spacer:['Spacer','Size a plain or locking rear centerpiece for the hooks on your panel.'],
+  side:['Sidepieces','Match the height to the rear centerpiece and the reach to the depth of the centerpiece.'],
   hook:['U-hook','Set the opening and the distance from the front edge to the back of the cutout.'],
   drivers:['Screwdriver rack','Enter shaft hole diameters. The largest holes go at the back.'],
   gridfinity:['Gridfinity shelf','Size a shelf for your bins in 42 mm cells. The builder matches the frame to the wall slots.'],
-  honeycomb:['Honeycomb wall','Choose a tile size in Wall Control units. The builder fits complete Honeycomb Storage Wall sockets between the sides.']
+  honeycomb:['Honeycomb Storage Wall','Choose a tile size in Wall Control units. The builder fits complete Honeycomb Storage Wall sockets between the sidepieces.']
 };
 function builderIntro(kind){
   return `${intro('Part builder',makerModes[kind][1])}
@@ -17,7 +17,7 @@ function builderIntro(kind){
 
 const sideHands=[['left','Left'],['center','Center'],['right','Right']];
 const rowLink='<a href="#reference/rows">See how to join a row</a>';
-const rowHint=`Use Left and Right at the ends. Add one Center between each pair of bays. ${rowLink}`;
+const rowHint=`Use left and right sidepieces at the ends. Add one center sidepiece between each pair of bays. ${rowLink}`;
 
 // Two inverted angles omit "Inverted" on the Center file. Both socket
 // patterns match their ends. One U bracket has a space before ".stl".
@@ -42,7 +42,7 @@ function centerOption(file,inspect=false){
   if(!center||center===file)return '';
   const name=filename(center).slice(0,-4).trim().replace(/^(\d+)x/,'$1×');
   return `<aside class="row-extra"><strong>Joining two bays?</strong>
-    <p class="hint">Use one Center in place of the two inner ends. ${rowLink}.</p>
+    <p class="hint">Use one center sidepiece in place of the two inner sidepieces. ${rowLink}.</p>
     <a class="btn" download href="${raw(center)}">${icon('down',17)} ${esc(name)} STL</a>
     ${inspect?`<button class="link" data-match="${catalog.indexOf(center)}">Preview Center ${icon('arrow',16)}</button>`:''}</aside>`;
 }
@@ -85,7 +85,7 @@ function showMatchingSides(height,reach,links,onParts){
       sides[hand]=stock?raw(files[i]):async()=>DDDParts.make(await loadSolid(),{
         kind:'side',hand,style:reach?'l':'flat',height,reach,tabThickness,tip:'flat',inverted:false});
       return stock?
-        `<a class="btn" title="${filename(files[i])}" download href="${sides[hand]}">${content}</a>`:
+        `<a class="btn" title="${label} ${height}×${reach} ${reach?'L':'flat'} sidepiece" download href="${sides[hand]}">${content}</a>`:
         `<button class="btn" data-generate="${hand}">${content}</button>`;
     }).join('');
     onParts(sides);
@@ -149,7 +149,7 @@ function customBuilder(kind){
     ${builderIntro(kind)}
     <div class="workspace">
       <div class="controls maker">
-        ${side?`${options('Profile','style',[['flat','Flat'],['l','L bracket'],['angle','Angle'],['square','Square']])}
+        ${side?`${options('Sidepiece profile','style',[['flat','Flat'],['l','L'],['angle','Angle'],['square','Square']])}
           ${options('Preview sidepiece','hand',sideHands)}
           <div class="pair">${field('Height','height',1,8)}${field('Reach','reach',1,8)}</div>
           <div id="arm-options">${options('Arm end','tip',[['flat','Flat end'],['hook','Raised hook']])}
@@ -168,7 +168,7 @@ function customBuilder(kind){
         <div id="feedback" role="status"><p class="hint">Loading the 3D builder…</p></div>
         ${side?`<strong>Download sidepieces (STL)</strong>
           <div class="side-set" role="group" aria-label="Download sidepieces">
-            ${sideHands.map(([hand,label])=>`<button class="btn" data-hand="${hand}" aria-label="Download ${label} STL" disabled>${icon('down',17)} ${label}</button>`).join('')}
+            ${sideHands.map(([hand,label])=>`<button class="btn" data-hand="${hand}" aria-label="Download ${label} sidepiece STL" disabled>${icon('down',17)} ${label}</button>`).join('')}
           </div><p class="hint">${rowHint}.</p>`:
           `<button class="btn primary wide" id="download" disabled>${icon('down')} Download STL</button>`}
       </div>
@@ -178,7 +178,7 @@ function customBuilder(kind){
       <div><h2>${side?'Choosing a centerpiece':'Matching sidepieces'}</h2><p id="fit"></p><div id="sides"></div></div>
       <div><h2>Print &amp; install</h2><p id="install">${side?
         'Print on the broad side as exported. The wall tabs lie flat in XY. Fit the tabs into the sockets, insert the catches into the panel, then lower them into place.':
-        'Print flat with the tabs against the bed. Face the front edge away from the panel and press both ends into the bracket arms.'} Test the fit before loading. Custom sizes have no rated load.</p>
+        'Print flat with the tabs against the bed. Face the front edge away from the panel and press both ends into the sidepiece arms.'} Test the fit before loading. Custom sizes have no rated load.</p>
         ${link('#reference/measurements','Dimensions and fit')}</div>
     </div></section>`;
 
@@ -215,21 +215,21 @@ function customBuilder(kind){
       $('#clearance-note').textContent=mode+' Each opening has at least '+margin+' mm of flat space around the rim.';
     }
     const info=side?'Both panel patterns · 25.4 mm per unit.':
-      `Use ${d.reach}-unit arms with the hooks ${d.width} slot interval${d.width===1?'':'s'} apart.`;
+      `Use sidepieces with ${d.reach}-unit arms with the hooks ${d.width} slot interval${d.width===1?'':'s'} apart.`;
     feedback.innerHTML=`<p class="hint">${info}</p>`+
       (rack?`<details><summary>${rows.length} row${rows.length===1?'':'s'} · Hole sizes in mm</summary>${rows.map((r,i)=>`<p class="hint">Row ${i+1}${i===0?' (back)':''} · ${r}</p>`).join('')}</details>`:'')+
       (Math.max(...d.extent)>220?'<p class="warning">Check the print bed size before slicing. Keep the scale at 100%.</p>':'');
     if(side){
-      const pair=state.hand==='center'?'The Center has sockets on both faces and adds one slot interval to the row. ':'';
-      $('#fit').textContent=pair+`Choose a ${d.height}-row upright back spacer.`+(d.reach?` A ${d.reach}-row horizontal centerpiece fills the reach of the arm.`:' Flats hold an upright centerpiece.');
+      const pair=state.hand==='center'?'The center sidepiece has sockets on both faces and adds one slot interval to the row. ':'';
+      $('#fit').textContent=pair+`Choose a ${d.height}-row rear centerpiece.`+(d.reach?` A ${d.reach}-row horizontal centerpiece fills the reach of the arm.`:' Flat sidepieces hold the centerpiece against the panel.');
       const span=Number(location.hash.split('/')[3]);
-      $('#sides').innerHTML=link('#builder/back/'+d.height+'x'+(Number.isInteger(span)&&span>0&&span<=(horizontal?31:14)?span:config.width),'Build a matching back spacer');
+      $('#sides').innerHTML=link('#builder/back/'+d.height+'x'+(Number.isInteger(span)&&span>0&&span<=(horizontal?31:14)?span:config.width),'Build a matching rear centerpiece');
       for(const b of buttons) b.classList.toggle('primary',b.dataset.hand===d.hand);
       setPrintParts({[d.hand]:d});
     }else{
-      $('#fit').textContent=`Use 2×${d.reach} flat-ended L brackets with a 2×${d.width} back spacer.`;
+      $('#fit').textContent=`Use 2×${d.reach} flat-ended L sidepieces with a 2×${d.width} rear centerpiece.`;
       showMatchingSides(2,d.reach,link('#builder/side/2x'+d.reach+'/'+d.width,'Customize sidepieces')+
-        link('#builder/back/2x'+d.width,'Make the back spacer'),sides=>setPrintParts({piece:d,...sides}));
+        link('#builder/back/2x'+d.width,'Make the rear centerpiece'),sides=>setPrintParts({piece:d,...sides}));
     }
     $('.view-panel').classList.remove('invalid');
     for(const b of buttons)b.disabled=false;
@@ -252,7 +252,7 @@ function customBuilder(kind){
       $('#reach').closest('.step-field').hidden=flat;
       $('#arm-options').hidden=flat;
       $('#inverted').parentElement.hidden=square;
-      $('#profile-hint').textContent=({flat:'Upright only. One socket per row on each mounting face.',l:'An open underside leaves room for hanging tools.',angle:'A diagonal web ties the arm to the upright. Choose at least two rows.',square:'A full side panel carries extra rows of arm sockets. Choose at least two rows.'})[state.style];
+      $('#profile-hint').textContent=({flat:'Flat sidepiece with no arm. One socket per row on each mounting face.',l:'An open underside leaves room for hanging tools.',angle:'A diagonal web supports the arm. Choose at least two rows.',square:'A full side panel carries extra rows of arm sockets. Choose at least two rows.'})[state.style];
     }
     for(const el of inputs){
       if(el.type==='number'){

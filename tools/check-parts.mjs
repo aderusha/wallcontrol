@@ -229,7 +229,7 @@ function storageFit(c,extent,openings,volume){
     assert.equal(scenes.storage.length,kit.count);
     const [a,b,plate,...back]=['left','right','piece',...(piece.shelf?['back']:[])].map(key=>
       solid(parts[key],(x,y,z)=>[x,y,z]));
-    assert.equal(plate.genus(),piece.shelf?(c.holes?4*openings:0):openings);
+    assert.equal(plate.genus(),piece.shelf?(piece.screws?4*openings:0):openings);
     if(volume)assert.ok(Math.abs(plate.volume()-volume)<1,piece.name);
     for(const p of [plate,...back]){
       const shifted=p.translate(piece.shelf?[0,.6,0]:[0,0,.6]);
@@ -250,9 +250,23 @@ function storageFit(c,extent,openings,volume){
       assert.equal(pins.length,c.locking?2:0);
       for(const [,,position] of pins)assert.equal(position[1],horizontal?25.3:12.6);
     }
+    return plate.volume();
   }finally{for(const s of managed.splice(0))s.delete();}
 }
 storageFit(grid,[157.8,101.4,10.8],6,119391.87);
+// Derive the expected cut volume independently. Each cell has four 96-sided
+// features. In a combined hole the two cutters share 2.4 mm of the bore.
+const cell={...grid,wide:1,deep:1}, cellExtent=[56.2,50.6,10.8];
+const solidFloor=storageFit({...cell,holes:false},cellExtent,1);
+const area=48*Math.sin(Math.PI/48);
+const pocket=area*3.25**2*2.4;
+const screw=area*(1.75**2*(6.05-2.5)+2.5/3*(4.25**2+4.25*1.75+1.75**2));
+for(const magnets of [false,true])for(const screws of [false,true]){
+  const volume=storageFit({...cell,magnets,screws},cellExtent,1);
+  const shared=magnets&&screws?area*1.75**2*2.4:0;
+  const cut=4*((magnets?pocket:0)+(screws?screw:0)-shared);
+  assert.ok(Math.abs(solidFloor-volume-cut)<.05,'Gridfinity pocket or countersink volume changed');
+}
 storageFit({...grid,panel:'horizontal',wide:1,deep:1,tabThickness:1.5},[56.2,50.6,10.8],1);
 storageFit({...grid,holes:false,locking:false,height:5,reach:6,span:8},[208.6,152.2,10.8],6);
 storageFit({...grid,height:4},[157.8,101.4,10.8],6,119391.87);
@@ -270,4 +284,4 @@ for(const c of [{...grid,span:5},{...grid,reach:3},{...grid,wide:9},{...grid,dee
                 {...tile,span:15},{...tile,span:1},{...tile,height:0},{...tile,height:1.5}]){
   assert.throws(()=>DDDStorage.layout(c));
 }
-console.log(count,'custom part meshes, four single bays, a two-bay Center assembly and storage kits at every bracket height passed.');
+console.log(count,'custom part meshes, four single bays, a two-bay Center assembly and storage kits at every sidepiece height passed.');

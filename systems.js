@@ -4,8 +4,8 @@ const storageSystems = [
   {
     id:'gridfinity', guide:'gridfinity-3x2', exploded:true, series:'Gridfinity', name:'Gridfinity', unit:'frames',
     headline:'Bring your bins to the wall',
-    description:'Zack Freedman’s Gridfinity bins sit on a 42 mm grid. A DDD frame takes the place of a baseplate on the wall. Its end tabs fit the arms of two Wall Control brackets. Drop your existing bins into the recesses and lift them out to take them to the bench.',
-    example:'This frame is three cells wide and two deep. The filename lists depth first, so look for 2×3. A 2×6 locking spacer joins the brackets at the back. Two pins keep the shelf from lifting off the panel.',
+    description:'Zack Freedman’s Gridfinity bins sit on a 42 mm grid. A DDD frame takes the place of a baseplate on the wall. Its end tabs fit the arms of two Wall Control sidepieces. Drop your existing bins into the recesses and lift them out to take them to the bench.',
+    example:'This frame is three cells wide and two deep. The filename lists depth first, so look for 2×3. A 2×6 locking rear centerpiece joins the sidepieces. Two pins keep the shelf from lifting off the panel.',
     action:'Build the 3×2 locking shelf',
     resources:[['Zack Freedman’s introduction','https://www.youtube.com/watch?v=ra_9zU-mnl8'],['Gridfinity bins and generators','https://gridfinity.xyz/']]
   },
@@ -13,7 +13,7 @@ const storageSystems = [
     id:'honeycomb', series:'Honeycomb Storage Wall', name:'Honeycomb Storage Wall', unit:'tiles',
     headline:'Use your honeycomb accessories',
     description:'RostaP’s Honeycomb Storage Wall (HSW) uses hexagonal openings for inserts and accessories. The DDD tile adds tabs along both edges so you can hang a small section from Wall Control slots. The honeycomb faces out.',
-    example:'Pair the 4×4 tile with two 4×0 flats. The numbers count Wall Control units. For an accessory that needs an insert, fit the matching HSW insert into a hexagon first. The kit supplies the tile and flats. Choose your own inserts and holders.',
+    example:'Pair the 4×4 tile with two 4×0 flat sidepieces. The numbers count Wall Control units. For an accessory that needs an insert, fit the matching HSW insert into a hexagon first. The kit supplies the tile and sidepieces. Choose your own inserts and holders.',
     action:'Build the 4×4 adapter',
     resources:[['Original HSW tiles, inserts and instructions','https://www.printables.com/model/152592-honeycomb-storage-wall']]
   }

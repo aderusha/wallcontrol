@@ -14,11 +14,11 @@ async function stockPart(url){
   return new File([await response.blob()],decodeURIComponent(filename(url.pathname)),{type:'model/stl'});
 }
 
-function easyPrintControls(kind){
+function easyPrintControls(kind,primaryLabel){
   const labels={
-    piece:({gridfinity:'Gridfinity frame',honeycomb:'Honeycomb tile'})[kind]||makerModes[kind][0],
+    piece:primaryLabel||({gridfinity:'Gridfinity frame',honeycomb:'Honeycomb tile'})[kind]||makerModes[kind][0],
     left:'Left sidepiece',center:'Center sidepiece',right:'Right sidepiece',
-    back:'Back spacer',pin:'8 mm lock pin'
+    back:'Rear centerpiece',pin:'8 mm lock pin'
   };
   const home=$('link[rel=canonical]').href;
   const base=location.protocol==='file:'?home:document.baseURI;

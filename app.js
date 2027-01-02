@@ -236,7 +236,7 @@ function overview(anchor) {
       <div class="section-line"><h2>How it fits together</h2>${link('#reference','Read the guide')}</div>
       <div class="steps">
         <div><b>01</b><h3>Choose a centerpiece</h3><p>Start with what you want to hold. The centerpiece might be a rack, a shelf or a clip rail. Its width sets the distance between hooks.</p></div>
-        <div><b>02</b><h3>Press the sides on</h3><p>Fit the tabs into the sidepieces. Some centerpieces use loose pins so they can print without supports. Press those pins into the sockets first.</p></div>
+        <div><b>02</b><h3>Press the sidepieces on</h3><p>Fit the tabs into the sidepieces. Some centerpieces use loose pins so they can print without supports. Press those pins into the sockets first.</p></div>
         <div><b>03</b><h3>Hook it onto the panel</h3><p>Insert the catches and lower the hanger. For a locking build, turn a printed pin into a round hole with a ¼-inch square drive.</p></div>
       </div>
     </div></section>
@@ -340,7 +340,7 @@ function guide(b) {
     const parts=buildList(b,horizontal);
     const total=parts.reduce((n,p)=>n+p.quantity,0);
     if (b.lock) $('#pattern-note').textContent = horizontal && b.id==='calipers' ?
-      'This kit uses 3×2 angle brackets and a 3×3 horizontal spacer to keep the lock pin accessible below the cradle.' :
+      'This kit uses 3×2 angle sidepieces and a 3×3 horizontal spacer to keep the lock pin accessible below the cradle.' :
       horizontal && b.id==='clips' ? 'The horizontal lock takes two rows. This kit includes taller 4×0 flats.' :
       'Includes the '+panel()+' locking spacer and matching pin'+(b.lock[1]>1?'s.':'.');
     $('#kit').innerHTML=`<a class="btn primary wide" download="DDD-${variant(b)}.zip" href="kits/${variant(b)}.zip">${icon('down')} Download print kit (.zip)</a>
@@ -384,7 +384,9 @@ function builder(preset) {
   if(['side','hook','drivers'].includes(preset)) return customBuilder(preset);
   const previousPanel=horizontal;
   let panelChanged=false;
-  if (preset==='back') {
+  const rear=preset==='back';
+  const partLabel=rear?'Rear centerpiece':'Spacer';
+  if (rear) {
     const target=location.hash.split('/')[2]?.match(/^([1-8])x([1-9]|[12]\d|3[01])$/);
     if(target){
       config.height=Number(target[1]);
@@ -406,15 +408,15 @@ function builder(preset) {
       <div class="controls">
         <div class="label-line"><strong>Panel pattern</strong><a class="inline" href="#reference/panels">How to tell</a></div>
         ${panels()}
-        <strong>Spacer type</strong>
-        ${choices('Spacer type',[['locking','Locking','lock'],['plain','Non-locking','front']],config.locking?'locking':'plain','type')}
+        <strong>${partLabel} type</strong>
+        ${choices(partLabel+' type',[['locking','Locking','lock'],['plain','Non-locking','front']],config.locking?'locking':'plain','type')}
         <div class="pair">${stepper('Height','height')}${stepper('Width','width')}</div>
         <p id="limits" class="hint"></p>
         <div id="feedback" role="status"></div>
-        <button class="btn primary wide" id="download">${icon('down')} Download spacer STL</button>
+        <button class="btn primary wide" id="download">${icon('down')} Download ${partLabel.toLowerCase()} STL</button>
         <a class="btn wide" download href="kits/8mm%20Lock%20Pin.stl" id="pin">${icon('down')} Download lock pin STL</a>
       </div>
-      ${builderView("spacer")}
+      ${builderView(partLabel.toLowerCase())}
     </div>
     <div class="extra">
       <div><h2>Matching sidepieces</h2><p id="fit"></p><div id="sides"></div></div>
@@ -422,7 +424,7 @@ function builder(preset) {
     </div></section>`;
   const viewer = spacerViewer($('.viewport'));
   const inputs = [$('#height'),$('#width')];
-  const setPrintParts=easyPrintControls('spacer');
+  const setPrintParts=easyPrintControls('spacer',partLabel);
   let vertices, dims;
   const format = n=>Number(n.toFixed(2));
   function refresh(auto=false) {
@@ -445,19 +447,19 @@ function builder(preset) {
       (config.locking?' Seat the hooks, then turn a printed lock pin into an aligned round hole with a ¼-inch square drive.':' The solid blank fits both panel patterns.');
     try {
       const next={height:inputs[0].valueAsNumber,width:inputs[1].valueAsNumber,locking:config.locking,panel:panel()};
-      dims=DDD.dimensions(next);
+      dims=DDD.dimensions({...next,rear});
       vertices=DDD.mesh(next);
       Object.assign(config,next);
       viewer.update(dims,vertices);
       $('#download').disabled=false;
       $('.view-panel').classList.remove('invalid');
-      const name=next.height+' × '+next.width+' '+(config.locking?'locking spacer':'blank spacer');
+      const name=next.height+' × '+next.width+' '+(config.locking?'locking ':'plain ')+partLabel.toLowerCase();
       $('#model-title').textContent=name;
       $('#stats').innerHTML=[['Bed footprint',format(dims.length)+' × '+format(dims.rise)+' mm'],['Thickness',dims.thickness+' mm'],['Tabs',dims.tabs],['Lock holes',dims.holes]].map(([s,n])=>`<div><span>${s}</span><strong>${n}</strong></div>`).join('');
-      const desc=config.locking ? (horizontal?'Horizontal holes sit between tab rows, so a lock needs at least two rows.':'Vertical holes align with the tab rows. One lock pin can secure the spacer.'):'No threaded holes. The panel choice only changes the width limit.';
+      const desc=config.locking ? (horizontal?'Horizontal holes sit between tab rows, so a lock needs at least two rows.':'Vertical holes align with the tab rows. One lock pin can secure the part.'):'No threaded holes. The panel choice only changes the width limit.';
       $('#feedback').innerHTML=`<p class="hint">${adjustment?' <strong>'+adjustment+'</strong> ':''}${desc}</p>`+
         (Math.max(dims.length,dims.rise)>220?'<p class="warning">Check the footprint against your print bed. Split long spans into separate bays instead of scaling down.</p>':'');
-      $('#fit').textContent=`Use ${next.height}×0 flat sidepieces for this upright spacer. For a shelf or rack, match the bracket reach to the depth of the centerpiece.`;
+      $('#fit').textContent=`Use ${next.height}×0 flat sidepieces for this ${partLabel.toLowerCase()}. For a shelf or rack, match the sidepiece reach to the depth of the centerpiece.`;
       showMatchingSides(next.height,0,link('#builder/side/'+next.height+'x0/'+next.width,'Customize sidepieces'),
         sides=>setPrintParts({piece:{vertices,name:dims.name},...sides,...(config.locking?{pin:$('#pin').getAttribute('href')}:{})}));
     } catch(error) {
@@ -485,7 +487,7 @@ function builder(preset) {
     viewer.destroy?.();
     if (preset==='3x14' && !panelChanged) horizontal=previousPanel;
   };
-  return 'Spacer builder';
+  return partLabel+' builder';
 }
 
 function panelHelp() {
@@ -571,7 +573,7 @@ function rowExample(){
 function reference(anchor) {
   const thread=DDD.thread;
   main.innerHTML=`<section class="wrap page reference">
-    ${intro('How it works','A hanger starts with what you want to hold. Choose the centerpiece first, then match the sides to it.')}
+    ${intro('How it works','A hanger starts with what you want to hold. Choose the centerpiece first, then match the sidepieces to it.')}
     <div class="ref-layout">
       <div class="toc">
       ${[['assembly','The three parts'],['rows','Joining a row'],['names','Reading filenames'],['panels','Panel patterns'],['printing','Printing & assembly'],['measurements','Fit dimensions'],['sources','Design sources']].map(([id,title])=>`<a href="#reference/${id}">${title}</a>`).join('')}
@@ -584,8 +586,8 @@ function reference(anchor) {
             <div class="model-frame"><div id="guide-model"></div>${orbitCanvas}</div>
             ${modelSwitch(true)}
           </div>
-          <p><b>Sidepieces</b> hook into the long slots. Use a left and a right with the sockets facing each other. Flats hold a part against the wall. Brackets add a pair of arms for a rack or a shelf.</p>
-          <p><b>Centerpieces</b> press into those sockets. A hanger can have two at once. For example, the <a href="#build/driver">screwdriver holder</a> uses a horizontal tool rack and a vertical back spacer.</p>
+          <p><b>Sidepieces</b> hook into the long slots. Use a left and a right with the sockets facing each other. Flats hold a part against the wall. L, angle and square sidepieces add arms for a rack or a shelf.</p>
+          <p><b>Centerpieces</b> press into those sockets. A hanger can have two at once. For example, the <a href="#build/driver">screwdriver holder</a> uses a horizontal tool rack and a vertical rear centerpiece.</p>
           <p><b>Pins</b> come in two kinds. When built-in tabs would hang above the print bed, the centerpiece has sockets instead. Separate rectangular connector pins let the part print flat without supports. Press each pin halfway into the centerpiece, then into the sidepiece.</p>
           <p>A threaded lock pin keeps the hanger from lifting off the wall. A locking spacer offers several positions so you can pick a hole you can reach.</p>
           ${link('#build/double','Build the twin hook hanger')}
@@ -599,11 +601,11 @@ function reference(anchor) {
             ${modelSwitch(false,'row-model-view')}
           </div>
           <h3>Two screwdriver racks · 20 drivers</h3>
-          <p>Both racks use 2×2 L brackets. Press one rack and back spacer into each face of the Center, then fit the outer brackets. Each rack spans four slot intervals. The Center adds one, so the outer hooks sit <b>4 + 1 + 4 = 9 intervals apart</b>.</p>
+          <p>Both racks use 2×2 L sidepieces. Press one rack and rear centerpiece into each face of the center sidepiece, then fit the outer sidepieces. Each rack spans four slot intervals. The Center adds one, so the outer hooks sit <b>4 + 1 + 4 = 9 intervals apart</b>.</p>
           <p>Print seven pieces from five files. The plain backs fit either panel pattern.</p>
           ${tabControl()}
           <div class="row-prints" role="group" aria-label="Two-rack print list">
-            ${[['left','1× Left'],['center','1× Center'],['right','1× Right'],['rack','2× Rack'],['back','2× Back spacer']].map(([key,label])=>
+            ${[['left','1× Left'],['center','1× Center'],['right','1× Right'],['rack','2× Rack'],['back','2× Rear centerpiece']].map(([key,label])=>
               `<button class="btn" data-print="${key}" disabled>${icon('down',17)} ${label} STL</button>`).join('')}
           </div>
           ${link('#builder/drivers','Size your own screwdriver rack')}
@@ -611,9 +613,9 @@ function reference(anchor) {
         <section id="names">
           <h2>Reading filenames</h2>
           <p>Each number counts nominal one-inch units. The second number means something different on each part.</p>
-          <div class="names"><div><span>Sidepiece</span><b>2×2 L Bracket</b>2 high × 2 out</div><div><span>Centerpiece</span><b>2×4 Spacer</b>2 high × 4 across</div></div>
-          <p>A 2×4 screwdriver rack sits across the arms of two 2×2 brackets. The 2 becomes its depth. Keep the tall row of holes at the back and the low row at the front. Hook the brackets into columns 1 and 5, four intervals apart. A 2×4 back spacer stands upright between them.</p>
-          <p>For a vertical stack, add the heights. A 2×3 rail over a 1×3 spacer needs 3×0 flats. Both centerpieces have the same width. Use a <a href="#reference/rows">Center sidepiece</a> to join adjacent bays.</p>
+          <div class="names"><div><span>Sidepiece</span><b>2×2 L sidepiece</b>2 high × 2 out</div><div><span>Rear centerpiece</span><b>2×4 Spacer</b>2 high × 4 across</div></div>
+          <p>A 2×4 screwdriver rack sits across the arms of two 2×2 sidepieces. The 2 becomes its depth. Keep the tall row of holes at the back and the low row at the front. Hook the sidepieces into columns 1 and 5, four intervals apart. A 2×4 rear centerpiece stands upright between them.</p>
+          <p>For a vertical stack, add the heights. A 2×3 rail over a 1×3 spacer needs 3×0 flat sidepieces. Both centerpieces have the same width. Use a <a href="#reference/rows">Center sidepiece</a> to join adjacent bays.</p>
         </section>
         <section id="panels">
           <h2>Which panel do I have?</h2>
