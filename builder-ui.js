@@ -82,11 +82,16 @@ function showMatchingSides(height,reach,links,onParts){
     const sides={};
     set.innerHTML=sideHands.map(([hand,label],i)=>{
       const content=icon('down',17)+' '+label+' STL';
-      sides[hand]=stock?raw(files[i]):async()=>DDDParts.make(await loadSolid(),{
+      const aria=`aria-label="Download ${label.toLowerCase()} sidepiece STL"`;
+      if(stock){
+        // Retain the original geometry and URL, even for legacy L Bracket files.
+        const url=raw(files[i]), name=`${height}x${reach} ${reach?'L':'flat'} sidepiece ${hand}.stl`;
+        sides[hand]=()=>stockPart(new URL(url),name);
+        return `<a class="btn" ${aria} title="${name}" download="${name}" href="${url}">${content}</a>`;
+      }
+      sides[hand]=async()=>DDDParts.make(await loadSolid(),{
         kind:'side',hand,style:reach?'l':'flat',height,reach,tabThickness,tip:'flat',inverted:false});
-      return stock?
-        `<a class="btn" title="${label} ${height}×${reach} ${reach?'L':'flat'} sidepiece" download href="${sides[hand]}">${content}</a>`:
-        `<button class="btn" data-generate="${hand}">${content}</button>`;
+      return `<button class="btn" ${aria} data-generate="${hand}">${content}</button>`;
     }).join('');
     onParts(sides);
     for(const button of all('button',set)){

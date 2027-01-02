@@ -65,7 +65,7 @@ function storageBuilder(kind){
   }
   const {field,pick,toggle}=makerFields(state);
   const spanMax=()=>horizontal?31:14, wideMax=()=>horizontal?18:8;
-  const partLabel=shelf?'Frame':'Tile';
+  const partLabel=shelf?'Shelf':'Tile';
   main.innerHTML=`<section class="wrap page builder storage-maker">
     ${builderIntro(kind)}
     <div class="workspace">

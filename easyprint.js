@@ -8,15 +8,15 @@ function partFile(part){
 
 // Stock parts are served with generic MIME types. Use the same import flow
 // as for generated files instead of asking EasyPrint to fetch those URLs.
-async function stockPart(url){
+async function stockPart(url,name=decodeURIComponent(filename(url.pathname))){
   const response=await fetch(url,{signal:AbortSignal.timeout(30000)});
   if(!response.ok)throw Error('STL unavailable');
-  return new File([await response.blob()],decodeURIComponent(filename(url.pathname)),{type:'model/stl'});
+  return new File([await response.blob()],name,{type:'model/stl'});
 }
 
 function easyPrintControls(kind,primaryLabel){
   const labels={
-    piece:primaryLabel||({gridfinity:'Gridfinity frame',honeycomb:'Honeycomb tile'})[kind]||makerModes[kind][0],
+    piece:primaryLabel||(kind==='honeycomb'?'Honeycomb tile':makerModes[kind][0]),
     left:'Left sidepiece',center:'Center sidepiece',right:'Right sidepiece',
     back:'Rear centerpiece',pin:'8 mm lock pin'
   };

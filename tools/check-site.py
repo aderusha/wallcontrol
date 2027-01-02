@@ -233,6 +233,19 @@ def exercise(page, url, root):
             check_easyprint(result.value.suggested_filename, binary, easyprint)
         return binary
 
+    # The original STL and URL stay unchanged. The builder supplies the same
+    # filename as the generator, including on the EasyPrint form.
+    original_url = page.get_attribute('#sides a[download]', 'href')
+    assert original_url.endswith('/2x0%20Flat%20Left.stl')
+    with ZipFile(root / 'kits/battery.zip') as archive:
+        flat = archive.read('2x0 Flat Left.stl')
+    page.route(original_url, lambda route: route.fulfill(body=flat, headers={'Access-Control-Allow-Origin': '*'}))
+    try:
+        page.select_option('#slice-part', 'left')
+        assert download_part('#sides a[download]:first-child', '2x0 flat sidepiece left.stl', 'left') == flat
+        page.select_option('#slice-part', 'piece')
+    finally:
+        page.unroute(original_url)
     assert page.input_value('#tabThickness') == '2.2'
     assert page.locator('#tabThickness option').count() == 11
     page.select_option('#tabThickness', '1.5')
@@ -272,6 +285,7 @@ def exercise(page, url, root):
     page.check('#lip')
     download_part('#download', '38.1mm depth 55mm catch', 'piece')
     assert '2x3%20L%20Bracket%20Flat%20Center.stl' in page.get_attribute('#sides a[download]:nth-child(2)', 'href')
+    assert page.get_attribute('#sides a[download]:nth-child(2)', 'download') == '2x3 L sidepiece center.stl'
     page.select_option('#tabThickness', '2.1')
     download_part('[data-generate=left]', '2x3 L sidepiece left - 2.1mm wall tabs')
     page.click('#sides a[href^="#builder/side/"]')
@@ -376,6 +390,7 @@ def exercise(page, url, root):
                 assert kit.read('8mm Lock Pin.stl') == (WEB / 'kits/8mm Lock Pin.stl').read_bytes()
             return files
 
+    assert page.locator('#slice-part option[value=piece]').inner_text() == 'Gridfinity shelf'
     assert page.is_checked('#magnets') and page.is_checked('#screws')
     assert page.locator('#slice-part option[value=back]').inner_text() == 'Rear centerpiece'
     frames = set()

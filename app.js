@@ -22,7 +22,7 @@ function repairNote(file) {
 }
 
 // Cross-origin download attributes can be ignored for text-format STLs.
-// Save the response with the exact original filename, including spaces.
+// Honor a builder's suggested filename. Keep library filenames intact.
 function saveBlob(blob,name) {
   const link=document.createElement('a');
   const url=URL.createObjectURL(blob);
@@ -40,7 +40,7 @@ main.addEventListener('click', async event=>{
   event.preventDefault();
   if (anchor.hasAttribute('aria-busy')) return;
   anchor.setAttribute('aria-busy','true');
-  const name=decodeURIComponent(filename(anchor.href));
+  const name=anchor.download||decodeURIComponent(filename(anchor.href));
   clearTimeout(hideStatus);
   statusBox.hidden=false;
   statusBox.textContent='Downloading '+name+'…';
